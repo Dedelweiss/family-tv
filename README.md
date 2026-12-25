@@ -30,7 +30,7 @@ C'est gratuit, sans compte à créer, et ça s'enlève avec une commande.
 - Une **Fire TV sous Fire OS 8 ou plus récent**. L'installateur vérifie et te le dit si elle est trop ancienne.
 - Un **ordinateur sur le même Wi-Fi** que la télé. Testé depuis un Mac ; Windows et Linux sont prévus, mais pas encore essayés.
 - **Python 3**, à prendre sur [python.org](https://www.python.org/downloads/). Sur Windows, coche **Add python.exe to PATH** pendant l'installation.
-- Le fichier **`family-tv.zip`**, dans les **Releases** de la page GitHub du projet, ou reçu de la personne qui te l'a conseillé.
+- Le fichier **`family-tv.zip`**, dans les [**Releases**](../../releases/latest) de la page GitHub du projet, ou reçu de la personne qui te l'a conseillé.
 
 L'ordinateur ne sert que pour l'installation. Ensuite, la télé se débrouille seule.
 
