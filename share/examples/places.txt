@@ -1,0 +1,17 @@
+# Vos lieux. Modifiez ce fichier, puis : python3 install.py --send examples/places.txt
+# Une ligne qui commence par # est ignorée. Les coordonnées se lisent dans Google Maps (clic droit sur la ville).
+
+# Les villes de l'accueil, la vôtre en premier, six au plus : ville|nom|latitude|longitude|fuseau horaire
+ville|Lyon|45.748|4.847|Europe/Paris
+ville|Montréal|45.509|-73.588|America/Toronto
+
+# Les cinq villes des jeux « Nos villes » et « L'oie », de la moins chère à la plus chère, avec trois lieux chacune.
+# Il en faut cinq exactement : jeu|nom|latitude|longitude|lieu|lieu|lieu
+jeu|Annecy|45.899|6.129|Le Lac|Vieille ville|Le Semnoz
+jeu|Grenoble|45.188|5.725|La Bastille|Saint-Bruno|Île Verte
+jeu|Lyon|45.748|4.847|Croix-Rousse|Fourvière|Confluence
+jeu|Paris|48.853|2.349|Belleville|Montmartre|Le Marais
+jeu|Montréal|45.509|-73.588|Mile End|Vieux-Port|Mont Royal
+
+# Le raccourci du jeu de l'oie, dans la deuxième ville
+pont|Le téléphérique

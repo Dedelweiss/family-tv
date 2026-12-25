@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a211b">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="Mot maison">
+<title>Mot pour la maison</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <header id="scene">
+    <p id="date"></p>
+    <h1><span class="unseen">Un mot pour la maison, où il est </span><time id="clock"></time></h1>
+    <div id="sign">
+      <canvas id="sheet" width="1000" height="400" role="img" aria-label="Feuille où écrire avec le doigt"></canvas>
+      <p id="hint" aria-hidden="true">Écrivez ici avec le doigt</p>
+    </div>
+  </header>
+
+  <section id="desk" hidden>
+    <div id="waves" hidden>
+      <h2 id="wave" aria-live="polite"></h2>
+      <p id="earlier"></p>
+    </div>
+    <div class="row" role="group" aria-label="Feutres">
+      <button type="button" class="pen" data-pen="0" aria-label="Feutre noir" aria-pressed="true"></button>
+      <button type="button" class="pen" data-pen="1" aria-label="Feutre rouge" aria-pressed="false"></button>
+      <button type="button" class="pen" data-pen="2" aria-label="Feutre bleu" aria-pressed="false"></button>
+      <button type="button" class="pen" data-pen="3" aria-label="Feutre vert" aria-pressed="false"></button>
+      <button type="button" id="undo" disabled>Annuler</button>
+    </div>
+    <div id="framing" hidden>
+      <label for="zoom">Taille de la photo</label>
+      <input id="zoom" type="range" min="0" max="100" value="30">
+      <button type="button" id="move" aria-pressed="false">Déplacer la photo</button>
+    </div>
+    <div class="row">
+      <input id="file" class="unseen" type="file" accept="image/*">
+      <label class="button" for="file" id="place">Poser une photo</label>
+      <button type="button" id="unplace" hidden>Retirer la photo</button>
+      <label class="signed" for="who">Signé <input id="who" type="text" maxlength="14" autocomplete="given-name" enterkeyhint="done"></label>
+    </div>
+    <button type="button" id="send" disabled>Envoyer à la maison</button>
+    <div id="where" role="status" aria-live="polite"><p id="news"></p><p id="tv"></p></div>
+    <button type="button" id="again" hidden>Réessayer maintenant</button>
+    <aside id="bell" hidden>
+      <h2>Les coucous de la maison</h2>
+      <p id="bellText">Quand la famille fait coucou depuis la télé, ce téléphone peut vous prévenir.</p>
+      <div id="naming">
+        <label for="owner">À qui est ce téléphone ?</label>
+        <input id="owner" type="text" maxlength="14" autocomplete="given-name" enterkeyhint="done">
+      </div>
+      <button type="button" id="ring">Me prévenir</button>
+    </aside>
+    <aside id="install" hidden>
+      <h2>À garder pour le voyage</h2>
+      <p>Dans Safari : <b lang="en">Share</b>, puis <b lang="en">Add to Home Screen</b>. C’est aussi ce qui permet de recevoir les coucous. Si la page demande sa clé en s’ouvrant depuis l’écran d’accueil, <span class="whole">collez-la</span>.</p>
+      <button type="button" id="copy">Copier la clé</button>
+      <button type="button" id="done">C’est fait</button>
+    </aside>
+  </section>
+
+  <form id="locked" hidden>
+    <h2>Il manque la clé de la maison</h2>
+    <p id="why">Sur la télé : <b>Ambiance</b>, puis <b>Écrire de loin</b>. Scannez le code affiché, ou collez ici la clé copiée.</p>
+    <label for="key">Clé</label>
+    <input id="key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="wrong">
+    <p id="wrong" role="alert"></p>
+    <button type="submit">Ouvrir</button>
+  </form>
+</main>
+</body>
+</html>

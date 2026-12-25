@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a211b">
+<title>Jeux de la télé</title>
+<link rel="stylesheet" href="/phone.css">
+</head>
+<body>
+<header id="me" hidden><img id="pawn" alt=""><b id="name"></b><span id="money"></span><button type="button" id="ask-rules" hidden>Règles</button></header>
+
+<main>
+  <form id="join" class="view" autocomplete="off">
+    <h1>Jouez avec la télé</h1>
+    <div id="family" hidden><p>Qui êtes-vous ?</p><div></div></div>
+    <label for="who" id="who-label">Votre prénom</label>
+    <input id="who" maxlength="12" required enterkeyhint="done" autocapitalize="words">
+    <fieldset><legend>Votre pion</legend><div id="shapes"></div></fieldset>
+    <label for="code">Code affiché sur la télé</label>
+    <input id="code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required>
+    <button class="main">Entrer</button>
+    <p id="trouble" role="alert"></p>
+  </form>
+
+  <section id="wait" class="view" hidden><img id="big" alt=""><h1></h1><p></p></section>
+
+  <section id="choice" class="view" hidden>
+    <h1></h1><p></p>
+    <div id="sides" hidden><button type="button" data-d="-1" aria-label="Moins">−</button><button type="button" data-d="1" aria-label="Plus">+</button></div>
+    <div id="answers"></div>
+  </section>
+
+  <section id="paddle" class="view" hidden><h1></h1><p></p><div id="pad"><i></i></div></section>
+
+  <section id="draw" class="view" hidden>
+    <h1></h1><p></p><canvas id="paper" width="800" height="600"></canvas>
+    <div id="inks"></div><button type="button" id="wipe">Tout effacer</button>
+  </section>
+
+  <form id="guess" class="view" hidden autocomplete="off">
+    <h1></h1><p></p><input id="word" maxlength="40" enterkeyhint="send" aria-label="Votre réponse" autocorrect="off">
+    <button class="main">Proposer</button>
+  </form>
+
+  <section id="village" class="view" hidden>
+    <h1></h1><p></p>
+    <div class="shown" hidden></div>
+    <div class="cast"></div>
+    <div class="more"></div>
+    <button type="button" class="card" aria-label="Maintenir pour voir ma carte"><span class="back">Maintenez pour voir votre carte</span><span class="front"></span></button>
+  </section>
+
+  <section id="chess" class="view" hidden>
+    <h1></h1><p></p>
+    <div class="board" role="group" aria-label="Échiquier"></div>
+    <div class="more"></div>
+  </section>
+
+  <section id="sea" class="view" hidden>
+    <h1></h1><p aria-live="polite"></p>
+    <div class="water big" role="group"></div>
+    <div class="more"></div>
+    <h2>Votre flotte</h2>
+    <div class="water small" aria-hidden="true"></div>
+  </section>
+
+  <section id="pool" class="view" hidden>
+    <h1></h1><p aria-live="polite"></p>
+    <canvas class="cloth" width="1100" height="600" role="img" aria-label="La table vue du dessus"></canvas>
+    <div class="fine" role="slider" tabindex="0" aria-label="Viser finement" aria-valuenow="0"><i></i><span>Glissez ici pour viser au plus fin</span></div>
+    <label for="force">Force <b></b></label>
+    <input id="force" type="range" min="1" max="10" step="1">
+    <div class="spins"></div>
+    <div class="more"></div>
+  </section>
+
+  <section id="hand" class="view" hidden>
+    <h1></h1><p aria-live="polite"></p>
+    <div class="fan" role="group" aria-label="Vos cartes"></div>
+    <div class="more"></div>
+  </section>
+
+  <section id="geo" class="view" hidden>
+    <b class="clock" role="timer" hidden></b><h1></h1><p aria-live="polite"></p>
+    <div class="chart"><canvas role="application" tabindex="0" aria-label="La carte. Les flèches la déplacent, plus et moins la rapprochent, Entrée pose le pion au milieu."></canvas>
+      <div class="zoom"><button type="button" aria-label="Rapprocher">+</button><button type="button" aria-label="Éloigner">−</button></div>
+      <div class="street"><button type="button" class="home">Retour au départ</button><p class="help" hidden><b>Écran noir ?</b> Votre navigateur bloque Google. Dans Brave, touchez le lion et coupez Shields pour cette page. Sinon, ouvrez-la dans Safari ou Chrome.</p></div></div>
+    <div class="more"></div>
+    <small class="google">Avec Google Maps : <a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener">conditions</a>, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">confidentialité</a></small>
+  </section>
+
+  <details id="owned" hidden><summary>Mes biens</summary><ul></ul></details>
+</main>
+<dialog id="rules" aria-labelledby="rules-title">
+  <div class="bar"><b aria-live="polite"></b><button type="button">Fermer</button></div>
+  <div class="text" tabindex="-1"><h1 id="rules-title"></h1><nav aria-label="Pages"></nav><div class="pages"></div></div>
+</dialog>
+<p id="offline" role="status" hidden>Liaison perdue, nouvel essai…</p>
+<script src="/pads.js"></script>
+<script src="/village.js"></script>
+<script src="/chess.js"></script>
+<script src="/sea.js"></script>
+<script src="/pool.js"></script>
+<script src="/cards.js"></script>
+<script src="/street.js"></script>
+<script src="/geo.js"></script>
+<script src="/rules.js"></script>
+<script src="/phone.js"></script>
+</body>
+</html>

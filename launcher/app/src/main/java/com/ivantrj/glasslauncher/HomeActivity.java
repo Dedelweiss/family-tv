@@ -1,6 +1,5 @@
 package com.ivantrj.glasslauncher;
 
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -8,91 +7,68 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Color;
-import android.graphics.PorterDuff;
-import android.graphics.drawable.GradientDrawable;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
-import android.net.Uri;
-import android.net.wifi.WifiInfo;
-import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.view.KeyEvent;
-import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewTreeObserver;
-import android.view.animation.DecelerateInterpolator;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextClock;
-import android.widget.TextView;
 import android.widget.Toast;
-
-import androidx.recyclerview.widget.GridLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Calendar;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import static com.ivantrj.glasslauncher.FocusState.CITY;
+import static com.ivantrj.glasslauncher.FocusState.CLOCK;
+import static com.ivantrj.glasslauncher.FocusState.DOCK;
+import static com.ivantrj.glasslauncher.FocusState.GRID;
+import static com.ivantrj.glasslauncher.FocusState.MUSIC;
+import static com.ivantrj.glasslauncher.FocusState.NOTE;
+import static com.ivantrj.glasslauncher.FocusState.TOP;
+
 /**
- * Apple TV style home screen.
- *
- * Focus is handled here, not by Android's focus search, so D-pad movement is
- * deterministic: three zones (top bar, dock, grid), Up/Down move exactly one
- * row, and the ends of a row never fall through to another zone.
+ * The home screen. This class only wires the pieces together: the lifecycle, the app
+ * lists and what each key does. Focus rules live in FocusState, what is shown in
+ * HomeScene, drawing in StageView and FrontView, keys in HomeKeys, the background in
+ * Ambiance, editing in AppActions.
  */
-public class HomeActivity extends Activity {
+public class HomeActivity extends Activity implements HomeKeys.Host, Ambiance.Host, AppActions.Host, CalmMode.Host {
 
-    private static final int TOP = 0, DOCK = 1, GRID = 2;
-    private static final int COLUMNS = 4;
-    private static final int PILL_INPUTS = 0, PILL_WIFI = 1, PILL_SETTINGS = 2;
-    private static final int NEUTRAL_GLOW = 0xFF8E8E9E;
+    private static final int WIFI = 0, AMBIANCE = 1;
 
-    private View root, page, band, glow, pillRow;
-    private View[] pills;
-    private GlassHighlight highlight;
-    private TextView greeting, dockTitle, wifiName;
-    private LinearLayout dockRow, inputsMenu;
-    private RecyclerView grid;
-    private ImageView wallpaper;
-    private GridAdapter adapter;
+    private StageView stage;
+    private FrontView front;
+    private FamilyView family;
+    private View photoLayer;
+    private HomeScene scene;
+    private FrontWords words;
+    private FrontBlocks blocks;
+    private List<String> shownCities;
+    private FocusState state;
+    private WifiName wifi;
+    private Weather weather;
+    private NowPlaying nowPlaying;
+    private Wallpaper wallpaper;
+    private SideMenu menu;
+    private Panel panel;
+    private CalmMode calm;
+    private Ambiance ambiance;
+    private SharedAlbum album;
+    private AppActions actions;
+    private HomeKeys keys;
 
-    private final List<AppInfo> dockApps = new ArrayList<>();
-    private List<AppInfo> gridApps = new ArrayList<>();
-
-    private int zone = DOCK, topIdx = 0, dockIdx = 0, gridIdx = 0;
-    private String restoreGridPkg;
-    private int gridScrollTarget, gridScrollActual;
-    private SpringValue pageSpring;
-
-    private GradientDrawable glowDrawable;
-    private int glowColor = NEUTRAL_GLOW;
-    private ValueAnimator glowAnimator;
-
-    private boolean menuOpen;
-    private int menuIdx;
-    private List<InputsMenu.Entry> menuEntries = new ArrayList<>();
+    /** Away longer than this, the family starts again from the first app. */
+    private static final long FORGET_MS = 10 * 60_000L;
 
     private boolean stopped = true;
-    private long wallpaperStamp = -1;
+    private long leftAt;
     private long loadedConfigStamp;
-    private float density;
     private SharedPreferences prefs;
-    private WifiManager wifiManager;
-    private ConnectivityManager connectivity;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
-    private final DecelerateInterpolator ease = new DecelerateInterpolator(1.8f);
 
     // ---------------------------------------------------------------- lifecycle
 
@@ -100,84 +76,85 @@ public class HomeActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
-        density = getResources().getDisplayMetrics().density;
         prefs = getSharedPreferences("focus", MODE_PRIVATE);
-        wifiManager = getApplicationContext().getSystemService(WifiManager.class);
-        connectivity = getSystemService(ConnectivityManager.class);
-
-        root = findViewById(R.id.root);
-        page = findViewById(R.id.page);
-        band = findViewById(R.id.band);
-        glow = findViewById(R.id.glow);
-        highlight = findViewById(R.id.highlight);
-        greeting = findViewById(R.id.greeting);
-        dockTitle = findViewById(R.id.dockTitle);
-        wifiName = findViewById(R.id.wifiName);
-        dockRow = findViewById(R.id.dockRow);
-        grid = findViewById(R.id.grid);
-        inputsMenu = findViewById(R.id.inputsMenu);
-        wallpaper = findViewById(R.id.wallpaper);
-        pillRow = findViewById(R.id.pills);
-        pills = new View[] {findViewById(R.id.pillInputs), findViewById(R.id.pillWifi), findViewById(R.id.pillSettings)};
-
-        greeting.setTypeface(Fonts.outfit(this, 300));
-        ((TextClock) findViewById(R.id.clock)).setTypeface(Fonts.outfit(this, 120));
-        ((TextClock) findViewById(R.id.date)).setTypeface(Fonts.outfit(this, 300));
-        dockTitle.setTypeface(Fonts.outfit(this, 250));
-        for (View pill : pills) ((TextView) ((LinearLayout) pill).getChildAt(1)).setTypeface(Fonts.outfit(this, 400));
-
-        glowDrawable = new GradientDrawable();
-        glowDrawable.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glowDrawable.setGradientRadius(480 * density);
-        glowDrawable.setGradientCenter(0.5f, 0.5f);
-        setGlowColors(glowColor);
-        glow.setBackground(glowDrawable);
-        glow.setScaleY(0.42f); // squash the circle into a wide ellipse behind the dock
-
-        pageSpring = new SpringValue(240f, 0.92f, v -> page.setTranslationY(-v));
-
-        adapter = new GridAdapter(grid);
-        grid.setLayoutManager(new GridLayoutManager(this, COLUMNS));
-        grid.setItemAnimator(null);
-        grid.setHasFixedSize(true);
-        grid.setAdapter(adapter);
-        grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override public void onScrolled(RecyclerView rv, int dx, int dy) { gridScrollActual += dy; }
-        });
-
-        // The Wi-Fi pill changes width with the network name: keep the highlight on it
-        pillRow.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (zone == TOP) moveHighlight();
-        });
-
-        zone = prefs.getInt("zone", DOCK) == GRID ? GRID : DOCK;
-        dockIdx = prefs.getInt("dockIdx", 0);
-        topIdx = prefs.getInt("topIdx", 0);
-        restoreGridPkg = prefs.getString("gridPkg", null);
-
-        IntentFilter pkgFilter = new IntentFilter();
-        pkgFilter.addAction(Intent.ACTION_PACKAGE_ADDED);
-        pkgFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
-        pkgFilter.addAction(Intent.ACTION_PACKAGE_CHANGED);
-        pkgFilter.addAction(Intent.ACTION_PACKAGE_REPLACED);
-        pkgFilter.addDataScheme("package");
-        registerReceiver(packageReceiver, pkgFilter);
-
+        stage = findViewById(R.id.stage);
+        front = findViewById(R.id.front);
+        photoLayer = findViewById(R.id.photoLayer);
+        menu = findViewById(R.id.menu);
+        panel = new Panel(findViewById(R.id.panelOverlay), findViewById(R.id.panelBox));
+        state = new FocusState(FrontWords.TOP.length);
+        setUpScene();
+        setUpAmbiance();
+        actions = new AppActions(this, menu, state, this);
+        keys = new HomeKeys(this);
+        if (System.currentTimeMillis() - prefs.getLong("leftAt", 0) < FORGET_MS) state.restore(prefs);
+        registerReceiver(packageReceiver, packageFilter());
         loadApps();
+    }
+
+    private void setUpScene() {
+        Look look = new Look(this);
+        List<WeatherData.City> cities = WeatherData.parse((shownCities = Cities.rows(this)).toArray(new String[0]));
+        Places places = new Places(cities);
+        state.setCities(places.far != null, places.row.size());
+        scene = new HomeScene(state, places, this::redraw);
+        nowPlaying = new NowPlaying(this, main, this::onMusic);
+        weather = new Weather(cities, io, main, this::refresh);
+        stage.attach(scene, look);
+        NoteBook.open(getFilesDir());
+        stage.paper().set(FamilyNote.load(getFilesDir()));
+        words = new FrontWords(scene, look, nowPlaying, stage.paper());
+        blocks = new FrontBlocks(scene, look);
+        front.attach(scene, words, blocks);
+        family = findViewById(R.id.family);
+        family.attach(scene, look, FamilyMembers.shown(getSharedPreferences("glass", MODE_PRIVATE)));
+        menu.attach(look);
+        wifi = new WifiName(this, main, name -> {
+            words.wifi = look.cut(name, 32, 300);
+            scene.motion.wake();
+        });
+    }
+
+    private void setUpAmbiance() {
+        SharedPreferences glass = getSharedPreferences("glass", MODE_PRIVATE);
+        calm = new CalmMode(this, main, glass);
+        wallpaper = new Wallpaper(findViewById(R.id.wallpaper), getFilesDir(), io, main);
+        PhotoStore store = new PhotoStore(getFilesDir(), PhotoStore.PHONE);
+        PhotoStore albumStore = new PhotoStore(getFilesDir(), PhotoStore.ALBUM);
+        album = new SharedAlbum(getFilesDir(), albumStore, getSharedPreferences("album", MODE_PRIVATE), main,
+                () -> ambiance.onPhotosChanged());
+        PhotoBackground photos = new PhotoBackground(findViewById(R.id.photoA), findViewById(R.id.photoB), io, main, file -> words.credit(ambiance == null ? "" : ambiance.credit(file)));
+        ambiance = new Ambiance(wallpaper, photoLayer, photos, store, album, menu, calm, glass, io, main, this);
+    }
+
+    private static IntentFilter packageFilter() {
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_PACKAGE_ADDED);
+        f.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        f.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        f.addAction(Intent.ACTION_PACKAGE_REPLACED);
+        f.addDataScheme("package");
+        return f;
     }
 
     @Override
     protected void onStart() {
         super.onStart();
         stopped = false;
+        if (leftAt > 0 && System.currentTimeMillis() - leftAt > FORGET_MS && state.toDock()) focus(false);
         IntentFilter timeFilter = new IntentFilter(Intent.ACTION_TIME_TICK);
         timeFilter.addAction(Intent.ACTION_TIME_CHANGED);
         timeFilter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         registerReceiver(timeReceiver, timeFilter);
-        connectivity.registerDefaultNetworkCallback(networkCallback);
-        updateGreeting();
-        updateWifi();
-        loadWallpaper();
+        wifi.start();
+        weather.refreshIfStale();
+        nowPlaying.start();
+        ambiance.start();
+        calm.start();
+        wallpaper.load();
+        refresh();
+        snow();
+        main.post(this::onCities); // one may have been added by its name
         if (configStamp() != loadedConfigStamp) loadApps(); // dock.txt / hidden.txt edited
     }
 
@@ -185,19 +162,23 @@ public class HomeActivity extends Activity {
     protected void onStop() {
         super.onStop();
         stopped = true;
+        snow();
+        leftAt = System.currentTimeMillis();
+        prefs.edit().putLong("leftAt", leftAt).apply();
         unregisterReceiver(timeReceiver);
-        connectivity.unregisterNetworkCallback(networkCallback);
+        wifi.stop();
+        nowPlaying.stop();
+        ambiance.stop();
+        calm.stop();
+        if (scene.shown == HomeScene.FORECAST) scene.closeForecast();
+        menu.close();
+        panel.close(); // the phone's inbox never stays open behind an app
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        SharedPreferences.Editor e = prefs.edit()
-                .putInt("zone", zone)
-                .putInt("dockIdx", dockIdx)
-                .putInt("topIdx", topIdx);
-        if (gridIdx < gridApps.size()) e.putString("gridPkg", gridApps.get(gridIdx).packageName);
-        e.apply();
+        state.save(prefs);
     }
 
     @Override
@@ -205,6 +186,8 @@ public class HomeActivity extends Activity {
         super.onDestroy();
         unregisterReceiver(packageReceiver);
         io.shutdownNow();
+        stage.release();
+        album.shutdown();
     }
 
     /** Home pressed. From an app: keep the remembered focus. Already home: go back to the dock. */
@@ -213,449 +196,69 @@ public class HomeActivity extends Activity {
         super.onNewIntent(intent);
         if (intent.getBooleanExtra("reload", false)) { // sent by configure.sh
             loadApps();
-            wallpaperStamp = -1;
-            loadWallpaper();
+            wallpaper.forceReload();
+            ambiance.onPhotosChanged();
             return;
         }
-        boolean wasVisible = !stopped;
-        closeMenu();
-        if (wasVisible && !dockApps.isEmpty()) {
-            zone = DOCK;
-            applyFocus(true);
-        }
+        menu.close();
+        panel.close();
+        if (scene.shown == HomeScene.FORECAST) scene.closeForecast();
+        if (!stopped && state.toDock()) focus(true);
     }
 
-    // ---------------------------------------------------------------- apps
+    private final BroadcastReceiver timeReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            weather.refreshIfStale();
+            ambiance.onMinute();
+            refresh();
+            if (System.currentTimeMillis() / 60_000 % 10 == 0) snow();
+        }
+    };
+
+    // ---------------------------------------------------------------- drawing
+
+    private void redraw(boolean stageMoved) {
+        if (stageMoved) stage.change();
+        front.invalidate();
+        family.follow();
+        if (scene.mode == HomeScene.PHOTO) photoLayer.getForeground().setAlpha(Math.round(255 - 140 * scene.view[HomeScene.REST].v));
+    }
+
+    /** The minute, the weather or the background changed. */
+    private void refresh() {
+        words.refresh();
+        meetFamily(); // the days go by
+        SharedPreferences glass = getSharedPreferences("glass", MODE_PRIVATE);
+        scene.christmas = Christmas.shown(glass, LocalDate.now());
+        scene.birthday = Birthdays.shown(glass, Birthdays.family(getFilesDir()), LocalDate.now());
+        stage.change();
+        scene.motion.wake();
+    }
+
+    private void focus(boolean animate) {
+        scene.focus(animate);
+        blocks.scrollToFocus();
+    }
+
+    // ---------------------------------------------------------------- apps and music
 
     private void loadApps() {
         loadedConfigStamp = configStamp();
         Context app = getApplicationContext();
         io.execute(() -> {
             AppLoader.Result result = AppLoader.load(app);
-            main.post(() -> onAppsLoaded(result));
+            main.post(() -> {
+                state.setApps(result.dock, result.grid);
+                actions.hidden = result.hidden;
+                meetFamily();
+                focus(false);
+            });
         });
-    }
-
-    private void onAppsLoaded(AppLoader.Result result) {
-        String gridPkg = restoreGridPkg;
-        if (gridPkg == null && gridIdx < gridApps.size()) gridPkg = gridApps.get(gridIdx).packageName;
-        restoreGridPkg = null;
-
-        dockApps.clear();
-        dockApps.addAll(result.dock);
-        dockRow.removeAllViews();
-        LayoutInflater inflater = LayoutInflater.from(this);
-        for (AppInfo app : dockApps) {
-            View cell = inflater.inflate(R.layout.item_tile, dockRow, false);
-            Tiles.bind(cell, app);
-            dockRow.addView(cell);
-        }
-        gridApps = result.grid;
-        adapter.setApps(gridApps);
-
-        dockIdx = clamp(dockIdx, 0, dockApps.size() - 1);
-        int found = -1;
-        for (int i = 0; gridPkg != null && i < gridApps.size(); i++) {
-            if (gridApps.get(i).packageName.equals(gridPkg)) found = i;
-        }
-        gridIdx = clamp(found >= 0 ? found : gridIdx, 0, gridApps.size() - 1);
-        if (zone == GRID && gridApps.isEmpty()) zone = DOCK;
-        if (zone == DOCK && dockApps.isEmpty()) zone = TOP;
-
-        // Place the highlight only once the new tiles have real positions
-        afterLayout(() -> applyFocus(false));
     }
 
     private final BroadcastReceiver packageReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { loadApps(); }
     };
-
-    // ---------------------------------------------------------------- keys
-
-    @Override
-    public boolean dispatchKeyEvent(KeyEvent event) {
-        int key = event.getKeyCode();
-        if (!handles(key)) return super.dispatchKeyEvent(event);
-        if (event.getAction() != KeyEvent.ACTION_DOWN) return true;
-        if (menuOpen) {
-            menuKey(key);
-            return true;
-        }
-        switch (key) {
-            case KeyEvent.KEYCODE_DPAD_LEFT: left(); break;
-            case KeyEvent.KEYCODE_DPAD_RIGHT: right(); break;
-            case KeyEvent.KEYCODE_DPAD_UP: up(); break;
-            case KeyEvent.KEYCODE_DPAD_DOWN: down(); break;
-            case KeyEvent.KEYCODE_BACK: back(); break;
-            case KeyEvent.KEYCODE_MENU: openAppInfo(); break;
-            default: if (event.getRepeatCount() == 0) activate(); break;
-        }
-        return true;
-    }
-
-    private static boolean handles(int key) {
-        switch (key) {
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-            case KeyEvent.KEYCODE_DPAD_RIGHT:
-            case KeyEvent.KEYCODE_DPAD_UP:
-            case KeyEvent.KEYCODE_DPAD_DOWN:
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_ENTER:
-            case KeyEvent.KEYCODE_NUMPAD_ENTER:
-            case KeyEvent.KEYCODE_BUTTON_A:
-            case KeyEvent.KEYCODE_BACK:
-            case KeyEvent.KEYCODE_MENU:
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private void left() {
-        if (zone == TOP && topIdx > 0) topIdx--;
-        else if (zone == DOCK && dockIdx > 0) dockIdx--;
-        else if (zone == GRID && gridIdx % COLUMNS > 0) gridIdx--;
-        else return;
-        applyFocus(true);
-    }
-
-    private void right() {
-        if (zone == TOP && topIdx < pills.length - 1) topIdx++;
-        else if (zone == DOCK && dockIdx < dockApps.size() - 1) dockIdx++;
-        else if (zone == GRID && gridIdx % COLUMNS < COLUMNS - 1 && gridIdx + 1 < gridApps.size()) gridIdx++;
-        else return;
-        applyFocus(true);
-    }
-
-    private void up() {
-        if (zone == TOP) return;
-        if (zone == DOCK) {
-            zone = TOP;
-        } else if (gridIdx >= COLUMNS) {
-            gridIdx -= COLUMNS;
-        } else if (!dockApps.isEmpty()) {
-            zone = DOCK;
-            dockIdx = Math.min(gridIdx % COLUMNS, dockApps.size() - 1);
-        } else {
-            zone = TOP;
-        }
-        applyFocus(true);
-    }
-
-    private void down() {
-        if (zone == TOP && !dockApps.isEmpty()) {
-            zone = DOCK;
-        } else if ((zone == TOP || zone == DOCK) && !gridApps.isEmpty()) {
-            gridIdx = Math.min(zone == DOCK ? dockIdx : 0, gridApps.size() - 1);
-            zone = GRID;
-        } else if (zone == GRID && gridIdx / COLUMNS < (gridApps.size() - 1) / COLUMNS) {
-            // One row down; a short last row catches the focus on its last tile
-            gridIdx = Math.min(gridIdx + COLUMNS, gridApps.size() - 1);
-        } else {
-            return;
-        }
-        applyFocus(true);
-    }
-
-    private void back() {
-        if (zone == DOCK || dockApps.isEmpty()) return;
-        zone = DOCK;
-        applyFocus(true);
-    }
-
-    private void activate() {
-        if (zone == TOP) {
-            if (topIdx == PILL_INPUTS) openMenu();
-            else if (topIdx == PILL_WIFI) launch(new Intent(Settings.ACTION_WIFI_SETTINGS));
-            else launch(new Intent(Settings.ACTION_SETTINGS));
-        } else {
-            AppInfo app = focusedApp();
-            if (app != null) launch(app.launchIntent);
-        }
-    }
-
-    /** Menu button on a tile opens that app's system info page (force stop, clear cache...). */
-    private void openAppInfo() {
-        AppInfo app = focusedApp();
-        if (app == null) return;
-        launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", app.packageName, null)));
-    }
-
-    private AppInfo focusedApp() {
-        if (zone == DOCK && dockIdx < dockApps.size()) return dockApps.get(dockIdx);
-        if (zone == GRID && gridIdx < gridApps.size()) return gridApps.get(gridIdx);
-        return null;
-    }
-
-    private void launch(Intent intent) {
-        try {
-            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, "Can't open that here", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    // ---------------------------------------------------------------- focus visuals
-
-    private void applyFocus(boolean animate) {
-        for (int i = 0; i < dockRow.getChildCount(); i++) {
-            Tiles.setFocused(dockRow.getChildAt(i), zone == DOCK && i == dockIdx, animate);
-        }
-        adapter.setFocused(zone == GRID ? gridIdx : RecyclerView.NO_POSITION);
-        for (int i = 0; i < pills.length; i++) {
-            boolean on = zone == TOP && i == topIdx;
-            float s = on ? 1.06f : 1f;
-            pills[i].animate().scaleX(s).scaleY(s).setDuration(animate ? 200 : 0).setInterpolator(ease).start();
-        }
-
-        // Down from the dock slides the whole page up; deeper rows scroll the grid itself
-        float pageTarget = 0;
-        int scrollTarget = 0;
-        if (zone == GRID) {
-            int row = gridIdx / COLUMNS;
-            if (row == 0) {
-                pageTarget = band.getTop() - dp(30);
-            } else {
-                pageTarget = grid.getTop() - dp(20);
-                scrollTarget = clamp((row - 1) * rowHeight(), 0, maxGridScroll());
-            }
-        }
-        if (animate) pageSpring.animateTo(pageTarget); else pageSpring.snapTo(pageTarget);
-        gridScrollTarget = scrollTarget;
-        int dy = scrollTarget - gridScrollActual;
-        if (dy != 0) {
-            if (animate) grid.smoothScrollBy(0, dy, ease, 420);
-            else grid.scrollBy(0, dy);
-        }
-
-        updateDockTitle(animate);
-        moveHighlight();
-    }
-
-    private void moveHighlight() {
-        float l, t, w, h;
-        if (zone == TOP) {
-            View p = pills[topIdx];
-            float s = 1.06f, pad = dp(3);
-            w = p.getWidth() * s + 2 * pad;
-            h = p.getHeight() * s + 2 * pad;
-            l = pillRow.getLeft() + p.getLeft() + p.getWidth() / 2f - w / 2f;
-            t = pillRow.getTop() + p.getTop() + p.getHeight() / 2f - h / 2f;
-            highlight.moveTo(l, t, w, h, h / 2f);
-            return;
-        }
-        float tileW = dp(180), tileH = dp(101);
-        if (zone == DOCK) {
-            if (dockIdx >= dockRow.getChildCount()) return;
-            View cell = dockRow.getChildAt(dockIdx);
-            View tile = cell.findViewById(R.id.tile);
-            l = dockRow.getLeft() + cell.getLeft() + tile.getLeft();
-            t = dockRow.getTop() + cell.getTop() + tile.getTop();
-        } else {
-            // Computed from the grid geometry and the scroll target, so the highlight
-            // heads straight for the final spot while the grid is still scrolling
-            int col = gridIdx % COLUMNS, row = gridIdx / COLUMNS;
-            l = grid.getLeft() + grid.getPaddingLeft() + col * dp(204) + dp(12);
-            t = grid.getTop() + grid.getPaddingTop() + row * rowHeight() - gridScrollTarget + dp(10);
-        }
-        float s = Tiles.FOCUS_SCALE, pad = dp(6);
-        w = tileW * s + 2 * pad;
-        h = tileH * s + 2 * pad;
-        highlight.moveTo(l + tileW / 2f - w / 2f, t + tileH / 2f - h / 2f, w, h, dp(14) * s + pad);
-    }
-
-    private void updateDockTitle(boolean animate) {
-        // Full in the dock, dimmed under the top bar, gone once the page slides up
-        float alpha = zone == DOCK ? 1f : zone == TOP ? 0.4f : 0f;
-        glow.animate().alpha(zone == DOCK ? 1f : 0.5f).setDuration(animate ? 300 : 0).start();
-        if (dockApps.isEmpty()) {
-            dockTitle.setText("");
-            return;
-        }
-        AppInfo app = dockApps.get(dockIdx);
-        dockTitle.animate().cancel();
-        if (!app.label.contentEquals(dockTitle.getText())) {
-            dockTitle.setText(app.label);
-            if (animate) {
-                dockTitle.setAlpha(0f);
-                dockTitle.setTranslationX(dp(10));
-            }
-            animateGlow(app.glowColor, animate);
-        }
-        if (animate) {
-            dockTitle.animate().alpha(alpha).translationX(0).setDuration(260).setInterpolator(ease).start();
-        } else {
-            dockTitle.setAlpha(alpha);
-            dockTitle.setTranslationX(0);
-        }
-    }
-
-    private void animateGlow(int color, boolean animate) {
-        if (glowAnimator != null) glowAnimator.cancel();
-        if (!animate) {
-            glowColor = color;
-            setGlowColors(color);
-            return;
-        }
-        glowAnimator = ValueAnimator.ofArgb(glowColor, color);
-        glowAnimator.setDuration(500);
-        glowAnimator.addUpdateListener(a -> {
-            glowColor = (int) a.getAnimatedValue();
-            setGlowColors(glowColor);
-        });
-        glowAnimator.start();
-    }
-
-    private void setGlowColors(int c) {
-        int r = Color.red(c), g = Color.green(c), b = Color.blue(c);
-        glowDrawable.setColors(new int[] {Color.argb(120, r, g, b), Color.argb(46, r, g, b), Color.argb(0, r, g, b)});
-    }
-
-    // ---------------------------------------------------------------- inputs menu
-
-    private void openMenu() {
-        menuEntries = InputsMenu.load(this);
-        inputsMenu.removeAllViews();
-        LayoutInflater inflater = LayoutInflater.from(this);
-        menuIdx = -1;
-        for (int i = 0; i < menuEntries.size(); i++) {
-            InputsMenu.Entry entry = menuEntries.get(i);
-            TextView row = (TextView) inflater.inflate(R.layout.item_input, inputsMenu, false);
-            row.setText(entry.label);
-            row.setTypeface(Fonts.outfit(this, 400));
-            if (entry.intent == null) row.setAlpha(0.55f);
-            else if (menuIdx < 0) menuIdx = i;
-            inputsMenu.addView(row);
-        }
-        updateMenuSelection();
-
-        inputsMenu.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        View pill = pills[PILL_INPUTS];
-        float x = pillRow.getLeft() + pill.getLeft();
-        x = Math.min(x, root.getWidth() - inputsMenu.getMeasuredWidth() - dp(24));
-        float y = pillRow.getTop() + pill.getBottom() + dp(12);
-        inputsMenu.setX(x);
-        inputsMenu.setY(y - dp(8));
-        inputsMenu.setAlpha(0f);
-        inputsMenu.setVisibility(View.VISIBLE);
-        inputsMenu.animate().alpha(1f).y(y).setDuration(180).setInterpolator(ease).start();
-        menuOpen = true;
-    }
-
-    private void closeMenu() {
-        if (!menuOpen) return;
-        menuOpen = false;
-        inputsMenu.animate().alpha(0f).setDuration(120)
-                .withEndAction(() -> inputsMenu.setVisibility(View.GONE)).start();
-    }
-
-    private void menuKey(int key) {
-        switch (key) {
-            case KeyEvent.KEYCODE_DPAD_UP:
-                for (int i = menuIdx - 1; i >= 0; i--) if (menuEntries.get(i).intent != null) { menuIdx = i; break; }
-                updateMenuSelection();
-                break;
-            case KeyEvent.KEYCODE_DPAD_DOWN:
-                for (int i = menuIdx + 1; i < menuEntries.size(); i++) if (menuEntries.get(i).intent != null) { menuIdx = i; break; }
-                updateMenuSelection();
-                break;
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_ENTER:
-            case KeyEvent.KEYCODE_NUMPAD_ENTER:
-            case KeyEvent.KEYCODE_BUTTON_A:
-                if (menuIdx >= 0) {
-                    closeMenu();
-                    launch(menuEntries.get(menuIdx).intent);
-                }
-                break;
-            default: // Back, Left, Right, Menu close it
-                closeMenu();
-        }
-    }
-
-    private void updateMenuSelection() {
-        for (int i = 0; i < inputsMenu.getChildCount(); i++) {
-            inputsMenu.getChildAt(i).setBackgroundResource(i == menuIdx ? R.drawable.menu_row_selected : 0);
-        }
-    }
-
-    // ---------------------------------------------------------------- clock, greeting, wifi, wallpaper
-
-    private final BroadcastReceiver timeReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { updateGreeting(); }
-    };
-
-    private void updateGreeting() {
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        String text = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon"
-                : hour < 22 ? "Good evening" : "Good night";
-        greeting.setText(text);
-    }
-
-    private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
-        @Override public void onAvailable(Network n) { main.post(HomeActivity.this::updateWifi); }
-        @Override public void onLost(Network n) { main.post(HomeActivity.this::updateWifi); }
-        @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { main.post(HomeActivity.this::updateWifi); }
-    };
-
-    private void updateWifi() {
-        Network network = connectivity.getActiveNetwork();
-        NetworkCapabilities caps = network == null ? null : connectivity.getNetworkCapabilities(network);
-        String text;
-        if (caps == null) {
-            text = "Offline";
-        } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
-            text = "Ethernet";
-        } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-            WifiInfo info = wifiManager.getConnectionInfo();
-            String ssid = info == null ? null : info.getSSID();
-            if (ssid == null || ssid.equals(WifiManager.UNKNOWN_SSID) || ssid.isEmpty()) {
-                text = "Wi-Fi"; // name hidden: location permission or location mode is off
-            } else {
-                text = ssid.startsWith("\"") && ssid.endsWith("\"") ? ssid.substring(1, ssid.length() - 1) : ssid;
-            }
-        } else {
-            text = "Connected";
-        }
-        if (!text.contentEquals(wifiName.getText())) wifiName.setText(text);
-    }
-
-    /** Optional wallpaper: wallpaper.jpg or wallpaper.png in the app's files dir (see configure.sh). */
-    private void loadWallpaper() {
-        File file = null;
-        for (String name : new String[] {"wallpaper.jpg", "wallpaper.png"}) {
-            File f = new File(getFilesDir(), name);
-            if (f.isFile()) { file = f; break; }
-        }
-        long stamp = file == null ? 0 : file.lastModified() + file.length();
-        if (stamp == wallpaperStamp) return;
-        wallpaperStamp = stamp;
-        if (file == null) {
-            wallpaper.setImageDrawable(null);
-            wallpaper.setVisibility(View.GONE);
-            return;
-        }
-        String path = file.getAbsolutePath();
-        int screenW = getResources().getDisplayMetrics().widthPixels;
-        io.execute(() -> {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, o);
-            o.inSampleSize = 1;
-            while (o.outWidth / (o.inSampleSize * 2) >= screenW) o.inSampleSize *= 2;
-            o.inJustDecodeBounds = false;
-            o.inPreferredConfig = Bitmap.Config.RGB_565; // half the memory, fine for a dimmed photo
-            Bitmap bmp = BitmapFactory.decodeFile(path, o);
-            main.post(() -> {
-                wallpaper.setImageBitmap(bmp);
-                wallpaper.setColorFilter(Color.argb(115, 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
-                wallpaper.setVisibility(bmp == null ? View.GONE : View.VISIBLE);
-            });
-        });
-    }
-
-    // ---------------------------------------------------------------- helpers
 
     /** Changes whenever dock.txt or hidden.txt is added, edited or removed. */
     private long configStamp() {
@@ -667,24 +270,194 @@ public class HomeActivity extends Activity {
         return stamp;
     }
 
-    private void afterLayout(Runnable r) {
-        root.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override public void onGlobalLayout() {
-                root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                r.run();
-            }
-        });
-        root.requestLayout();
+    private void onMusic() {
+        if (state.setMusic(nowPlaying.shown())) focus(true);
+        scene.motion.wake();
     }
 
-    private int rowHeight() { return Math.round(dp(144)); }
+    // ---------------------------------------------------------------- keys (HomeKeys.Host)
 
-    private int maxGridScroll() {
-        int rows = (gridApps.size() + COLUMNS - 1) / COLUMNS;
-        return Math.max(0, rows * rowHeight() + grid.getPaddingBottom() - grid.getHeight());
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        return keys.dispatch(event) || super.dispatchKeyEvent(event);
     }
 
-    private float dp(float v) { return v * density; }
+    @Override
+    public boolean wake() {
+        ambiance.onKey();
+        return calm.onKey();
+    }
 
-    private static int clamp(int v, int min, int max) { return max < min ? min : Math.max(min, Math.min(max, v)); }
+    @Override
+    public boolean modalKey(int key) {
+        if (panel.isOpen()) panel.onKey(key);
+        else if (menu.isOpen()) menu.onKey(key);
+        else if (actions.isMoving()) actions.onMoveKey(key);
+        else if (scene.shown == HomeScene.FORECAST) forecastKey(key);
+        else return false;
+        return true;
+    }
+
+    /** Left and Right go from city to city, anything else leaves. */
+    private void forecastKey(int key) {
+        int d = key == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : key == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0;
+        if (d == 0) {
+            scene.closeForecast();
+            return;
+        }
+        int i = state.cityIdx + d;
+        if (scene.places.at(i) == null) return;
+        state.cityIdx = i;
+        scene.focus(true);
+        scene.openForecast(scene.places.at(i));
+        stage.change();
+    }
+
+    @Override
+    public void move(int key) {
+        if (state.zone == CLOCK && (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            scene.pushHour(key == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+            return;
+        }
+        boolean moved;
+        switch (key) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: moved = state.left(); break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: moved = state.right(); break;
+            case KeyEvent.KEYCODE_DPAD_UP: moved = state.up(); break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: moved = state.down(); break;
+            default: moved = state.toDock(); break; // Back
+        }
+        if (moved) focus(true);
+    }
+
+    @Override
+    public void select() {
+        switch (state.zone) {
+            case TOP:
+                if (state.topIdx == AMBIANCE) ambiance.showMenu();
+                else AppActions.openSettings(this, state.topIdx == WIFI);
+                break;
+            case MUSIC: nowPlaying.togglePlayPause(); break;
+            case NOTE: writeNote(); break;
+            case FocusState.FAMILY: ambiance.showPeople(); break;
+            case CITY: scene.openForecast(scene.places.at(state.cityIdx)); break;
+            case CLOCK:
+                if (state.toDock()) focus(true);
+                break;
+            default:
+                AppInfo app = state.focusedApp();
+                if (app == null) return;
+                launch(app.launchIntent);
+        }
+    }
+
+    @Override
+    public void longSelect() {
+        boolean onApp = state.zone == DOCK || state.zone == GRID;
+        if (onApp) actions.showFor(state.focusedApp());
+        else ambiance.showMenu();
+    }
+
+    // ---------------------------------------------------------------- rest, note and background
+
+    @Override public void rest() {
+        menu.close();
+        if (state.zone != DOCK && state.toDock()) focus(true);
+        scene.rest();
+    }
+
+    @Override public void wakeUp() { scene.wakeUp(); }
+
+    @Override public void onBackground(int mode) {
+        scene.mode = mode;
+        if (scene.shown == HomeScene.REST) scene.show(HomeScene.REST, 600);
+        refresh();
+    }
+
+    @Override public void openFamily() { startActivity(new Intent(this, GamesActivity.class).putExtra(GamesActivity.FAMILY, true)); }
+    @Override public void onSeason() {
+        refresh();
+        snow();
+    }
+
+    private void snow() {
+        SnowFall snow = findViewById(R.id.snow);
+        if ((scene.christmas || !scene.birthday.isEmpty()) && !stopped) snow.shower(!scene.birthday.isEmpty()); else snow.stop();
+    }
+
+    /** The whole scene is built around its cities: it starts again with the new ones. */
+    @Override public void onCities() { if (!Cities.rows(this).equals(shownCities)) recreate(); }
+    @Override public void showFamily(List<FamilyMembers.Member> members) {
+        family.show(members);
+        meetFamily();
+    }
+
+    /** They can be chosen while they have something to offer. */
+    private void meetFamily() {
+        String offer = FamilyMenu.offer(this);
+        family.offer(offer, FamilyMenu.sign(this));
+        if (state.setFamily(!offer.isEmpty())) focus(true);
+    }
+
+    @Override public int hiddenApps() { return actions.hidden.size(); }
+
+    @Override public void showHiddenApps() { actions.showHidden(); }
+
+    @Override public boolean hasNote() { return !stage.paper().empty(); }
+
+    @Override public void writeNote() {
+        PhotoStore store = new PhotoStore(getFilesDir(), PhotoStore.PHONE);
+        panel.show(new PairingPanel(this, store, PairingPanel.NOTE, main, panel::close, ambiance::onPhotosChanged, this::onNote, name -> {}));
+    }
+
+    /** The pen writes it again on the TV, in the order it was written on the phone. */
+    @Override public void onNote(FamilyNote note) {
+        NoteBook.add(getFilesDir(), note);
+        note.save(getFilesDir());
+        stage.paper().replace(note);
+        scene.written.set(-1);
+        scene.written.go(0, 1500, Motion.LINEAR, () -> scene.written.go(1, Math.min(9000, 900 + note.points * 9L), Motion.SETTLE));
+    }
+
+    @Override public void announce(String text) {
+        words.say(text);
+        main.removeCallbacks(hush);
+        main.postDelayed(hush, 12_000);
+    }
+
+    private final Runnable hush = () -> words.say("");
+
+    @Override public void cheer() {
+        if (state.toDock()) focus(true); // the grid hides them, and what is said
+        family.cheer();
+    }
+
+    @Override public void eraseNote() {
+        FamilyNote.delete(getFilesDir());
+        stage.paper().set(null);
+        refresh();
+    }
+
+    // ---------------------------------------------------------------- what the menus ask for
+
+    @Override public void showPanel(Panel.Content c) { panel.show(c); }
+
+    @Override public void closePanel() { panel.close(); }
+
+    @Override public void reloadApps() { loadApps(); }
+
+    @Override public void refocus() { focus(true); }
+
+    @Override public void setMoving(boolean moving) {
+        scene.moving = moving;
+        scene.motion.wake();
+    }
+
+    @Override public void launch(Intent intent) {
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, "Impossible d'ouvrir ceci", Toast.LENGTH_SHORT).show();
+        }
+    }
 }

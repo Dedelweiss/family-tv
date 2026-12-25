@@ -2,6 +2,8 @@ package com.ivantrj.glasslauncher;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
@@ -18,7 +20,19 @@ import android.view.accessibility.AccessibilityEvent;
 public class HomeButtonService extends AccessibilityService {
 
     private static final String AMAZON_LAUNCHER = "com.amazon.tv.launcher";
+    // Settings, the side menu and Alexa search results live in the same package
+    // (MainSettingsActivity, NavigationActivity...): only the home screen itself redirects.
+    private static final String AMAZON_HOME = "com.amazon.tv.launcher.ui.HomeActivity_vNext";
+    // Fire OS opens some settings by passing through its home screen first: wait a little, and let
+    // the settings window cancel. A busy TV needs seconds for that, so wait longer when Glass itself asked.
+    private static final long SETTLE_MS = 300, PATIENT_MS = 4000;
+    private static volatile long settingsAsked = -PATIENT_MS;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable redirect = this::openGlass;
     private long lastLaunch;
+
+    /** Glass is opening a settings screen: do not take the way there for a press on Home. */
+    static void expectSettings() { settingsAsked = SystemClock.uptimeMillis(); }
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
@@ -29,13 +43,18 @@ public class HomeButtonService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                && AMAZON_LAUNCHER.contentEquals(event.getPackageName())) {
-            openGlass();
+        if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || event.getPackageName() == null) return;
+        handler.removeCallbacks(redirect); // whatever came, it is in front now
+        if (AMAZON_LAUNCHER.contentEquals(event.getPackageName()) && AMAZON_HOME.contentEquals(String.valueOf(event.getClassName()))) {
+            long left = settingsAsked + PATIENT_MS - SystemClock.uptimeMillis();
+            handler.postDelayed(redirect, Math.max(SETTLE_MS, left));
         }
     }
 
     private void openGlass() {
+        handler.removeCallbacks(redirect);
+        settingsAsked = -PATIENT_MS;
         long now = SystemClock.uptimeMillis();
         if (now - lastLaunch < 600) return; // one launch per Home press / launcher flash
         lastLaunch = now;

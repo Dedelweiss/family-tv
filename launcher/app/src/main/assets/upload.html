@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pour la télé</title>
+<style>
+  :root { --ink: #0a211b; --slab: #12392f; --cream: #ffe9c4; --dim: #a9c0b0; --hot: #ef4a26; --paper: #fff3d9; --side: #061512; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ink); color: var(--cream); font: 600 17px/1.4 -apple-system, system-ui, sans-serif; min-height: 100vh; }
+  main { max-width: 620px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 30px; line-height: 1.1; font-weight: 800; margin-bottom: 14px; }
+  p { color: var(--dim); font-weight: 500; margin: 6px 0 14px; }
+  label { display: block; margin: 14px 0 6px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 20px; padding: 13px 14px; border: 0; border-radius: 0; background: var(--slab); color: var(--cream); }
+  #code { letter-spacing: .4em; font-size: 24px; }
+  button, .pick { font: inherit; font-size: 18px; min-height: 48px; padding: 0 18px; border: 0; background: var(--slab); color: var(--cream); cursor: pointer; }
+  button:focus-visible, input:focus-visible, .file:focus-visible + .pick { outline: 3px solid var(--cream); outline-offset: 3px; }
+  button:disabled { opacity: .45; }
+  .main { width: 100%; min-height: 58px; margin-top: 16px; background: var(--hot); color: #1a0803; font-weight: 800; font-size: 20px; box-shadow: 6px 6px 0 var(--side); }
+  .main:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--side); }
+  nav { display: flex; gap: 8px; margin-bottom: 18px; }
+  nav button { flex: 1; } nav button[aria-pressed=true] { background: var(--cream); color: var(--ink); }
+  #sheet { display: block; width: 100%; aspect-ratio: 5 / 2; background: var(--paper); touch-action: none; box-shadow: 7px 7px 0 var(--side); }
+  .tools { display: flex; gap: 10px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
+  .pen { width: 48px; padding: 0; position: relative; background: var(--pen); }
+  .pen[aria-pressed=true] { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--cream); }
+  .pen:first-child { border: 2px solid var(--dim); }
+  .tools span { flex: 1; }
+  .pick { display: grid; place-content: center; margin: 0; }
+  .pick.main { margin-top: 16px; }
+  #framing { margin-top: 14px; } #zoom { width: 100%; padding: 0; background: none; accent-color: var(--hot); min-height: 44px; }
+  #move[aria-pressed=true] { background: var(--cream); color: var(--ink); }
+  .file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #status { margin-top: 18px; min-height: 1.4em; } #status.ok { color: #8fe0b0; } #status.bad { color: #ffb09c; }
+  .bar { height: 8px; background: var(--slab); margin-top: 12px; } #bar { height: 100%; width: 0; background: var(--hot); transition: width .2s; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Que voulez-vous envoyer ?">
+    <button type="button" id="tabNote" aria-pressed="false">Un mot</button>
+    <button type="button" id="tabPhotos" aria-pressed="true">Photos à garder</button>
+  </nav>
+
+  <section id="note" hidden>
+    <h1>Un mot pour la famille</h1>
+    <p>Écrivez avec le doigt, ou posez une image et écrivez dessus. Elle disparaît avec le mot.</p>
+    <canvas id="sheet" width="1000" height="400" role="img" aria-label="Feuille où écrire avec le doigt"></canvas>
+    <div class="tools">
+      <button type="button" class="pen" style="--pen:#14322a" aria-label="Feutre noir" aria-pressed="true"></button>
+      <button type="button" class="pen" style="--pen:#d93a1b" aria-label="Feutre rouge" aria-pressed="false"></button>
+      <button type="button" class="pen" style="--pen:#1d62b5" aria-label="Feutre bleu" aria-pressed="false"></button>
+      <button type="button" class="pen" style="--pen:#1f8a5b" aria-label="Feutre vert" aria-pressed="false"></button>
+      <span></span>
+      <button type="button" id="undo" disabled>Annuler le trait</button>
+    </div>
+    <div class="tools">
+      <input id="noteFile" class="file" type="file" accept="image/*">
+      <label class="pick" for="noteFile">Poser une image</label>
+      <button type="button" id="noImage" hidden>Retirer l’image</button>
+    </div>
+    <div id="framing" hidden>
+      <label for="zoom">Taille de l’image</label>
+      <input id="zoom" type="range" min="0" max="100" value="30">
+      <button type="button" id="move" aria-pressed="false">Déplacer l’image</button>
+    </div>
+    <label for="who">Signé (facultatif)</label>
+    <input id="who" type="text" maxlength="14" autocomplete="given-name">
+    <button type="button" class="main" id="sendNote" disabled>Écrire sur la télé</button>
+  </section>
+
+  <section id="photos">
+    <h1>Photos pour la télé</h1>
+    <p>Elles rejoignent les photos du diaporama et des jeux. Pour une image d’un jour, passez par « Un mot ».</p>
+    <input id="files" class="file" type="file" accept="image/*" multiple>
+    <label class="pick main" for="files">Choisir des photos</label>
+    <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+  </section>
+
+  <div id="codeRow"><label for="code">Code affiché sur la télé</label>
+  <input id="code" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+  <div id="status" role="status" aria-live="polite"></div>
+</main>
+<script type="module">
+import { createSheet, fit } from './sheet.js';
+const $ = id => document.getElementById(id);
+const errors = { code: 'Code incorrect. Vérifiez le code sur la télé.', full: 'La télé est pleine (300 photos).', image: 'Une photo n’a pas pu être lue.',
+                 size: 'Une photo est trop grosse.', note: 'Le mot n’a pas pu être lu. Essayez avec moins de traits.' };
+const lost = 'La télé ne répond plus. L’écran avec le QR code est-il encore ouvert ?';
+$('code').value = new URLSearchParams(location.search).get('code') || '';
+$('codeRow').hidden = $('code').value.length === 4;   // the QR code already carries it
+function say(text, cls) { $('status').textContent = text; $('status').className = cls || ''; }
+function code() {
+  const c = $('code').value.trim();
+  if (/^\d{4}$/.test(c)) return c;
+  $('codeRow').hidden = false;
+  say('Entrez le code à 4 chiffres affiché sur la télé.', 'bad'); $('code').focus();
+  return null;
+}
+async function post(path, body) {
+  const res = await fetch(`${path}?code=${encodeURIComponent($('code').value.trim())}`, { method: 'POST', body }).catch(() => null);
+  if (!res) return { error: 'lost' };
+  const data = await res.json().catch(() => ({ error: 'lost' }));
+  if (data.error === 'code') $('codeRow').hidden = false;
+  return data;
+}
+
+// ---------------------------------------------------------------- which page
+function show(note) {
+  $('note').hidden = !note; $('photos').hidden = note;
+  $('tabNote').setAttribute('aria-pressed', note); $('tabPhotos').setAttribute('aria-pressed', !note);
+  say('');
+}
+$('tabNote').onclick = () => show(true);
+$('tabPhotos').onclick = () => show(false);
+show(location.hash === '#mot');
+
+// ---------------------------------------------------------------- the note
+const pens = [...document.querySelectorAll('.pen')];
+let moving = false;
+const sheet = createSheet($('sheet'), { changed: refresh, touched: () => say('') });
+function refresh() {
+  $('undo').disabled = !sheet.written;
+  $('sendNote').disabled = sheet.empty;
+  $('noImage').hidden = $('framing').hidden = !sheet.pictured;
+}
+function toMove(on) { sheet.move(moving = on); $('move').setAttribute('aria-pressed', on); $('move').textContent = on ? 'C’est bien placé, je dessine' : 'Déplacer l’image'; }
+pens.forEach((b, i) => b.onclick = () => { sheet.pen(i); pens.forEach((x, j) => x.setAttribute('aria-pressed', i === j)); });
+$('undo').onclick = () => sheet.undo();
+$('noImage').onclick = () => { sheet.unplace(); toMove(false); };
+$('zoom').oninput = () => sheet.zoom(+$('zoom').value);
+$('move').onclick = () => toMove(!moving);
+$('noteFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    await sheet.place(file);
+    $('zoom').value = 30; toMove(true); say('Glissez l’image pour la placer.');
+  } catch { say(errors.image, 'bad'); }
+});
+$('sendNote').onclick = async () => {
+  if (!code()) return;
+  $('sendNote').disabled = true; say('Envoi…');
+  const answer = await post('/note', JSON.stringify({ by: $('who').value, ...sheet.note() }));
+  $('sendNote').disabled = false;
+  if (answer.ok) say('C’est parti : regardez la télé, elle est en train de l’écrire.', 'ok');
+  else say(answer.error === 'lost' ? lost : errors[answer.error] || 'Erreur.', 'bad');
+};
+
+// ---------------------------------------------------------------- photos
+// Resized on the phone: at most 1920 px, JPEG. Faster to send, and the TV re-encodes anyway.
+const shrink = async file => { const c = await fit(file, 1920, 1920); return new Promise(done => c.toBlob(done, 'image/jpeg', .85)); };
+async function send(files) {
+  if (!code()) return;
+  let sent = 0, trouble = '';
+  for (const [i, file] of files.entries()) {
+    say(`Envoi ${i + 1} sur ${files.length}…`);
+    let blob;
+    try { blob = await shrink(file); } catch (e) { trouble = errors.image; continue; }
+    const answer = await post('/upload', blob);
+    if (answer.error) trouble = answer.error === 'lost' ? lost : errors[answer.error] || 'Erreur.';
+    if (['lost', 'code', 'full'].includes(answer.error)) break;
+    if (!answer.error) sent++;
+    $('bar').style.width = `${Math.round(100 * (i + 1) / files.length)}%`;
+  }
+  const s = sent > 1 ? 's' : '', done = sent ? `${sent} photo${s} envoyée${s}.` : 'Aucune photo envoyée.';
+  say(`${done} ${trouble}`.trim(), trouble || !sent ? 'bad' : 'ok');
+}
+$('files').addEventListener('change', e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) { $('bar').style.width = '0'; send(files); }
+});
+</script>
+</body>
+</html>

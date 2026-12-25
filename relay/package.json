@@ -1,0 +1,14 @@
+{
+  "name": "glass-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-page": "node build.js",
+    "dev": "node build.js && wrangler dev --port 8787",
+    "test": "node build.js && node --test test/",
+    "deploy": "node build.js && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

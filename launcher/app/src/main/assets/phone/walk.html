@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balade</title>
+<style>html, body, #street { margin: 0; height: 100%; background: #0a211b; }
+#street { isolation: isolate; }
+#compass { position: absolute; right: 10px; top: 10px; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%; background: #0a211bd9; touch-action: manipulation; }
+#compass svg { display: block; width: 100%; height: 100%; }
+#compass:focus-visible { outline: 3px solid #ffc765; }
+text { font: 800 15px sans-serif; text-anchor: middle; fill: #ffe9c4; }
+</style>
+</head>
+<body>
+<div id="street"></div>
+<button type="button" id="compass" aria-label="Regarder vers le nord" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true">
+  <g id="rose"><circle r="44" fill="none" stroke="#ffe9c4" stroke-opacity=".35" stroke-width="1.5"/>
+    <path d="M0-25 7 0H-7Z" fill="#ef4a26"/><path d="M0 25 7 0H-7Z" fill="#ffe9c4"/><circle r="2.5" fill="#0a211b"/>
+    <text y="-29" style="fill:#ff8a6a">N</text><text y="40">S</text><text x="35" y="5">E</text><text x="-35" y="5">O</text></g>
+</svg></button>
+<script src="/walk.js"></script>
+</body>
+</html>

@@ -1,25 +1,51 @@
 <resources>
-    <!-- Dock apps, left to right. Missing or disabled packages are skipped.
-         Overridable without rebuilding: ./configure.sh dock pkg1 pkg2 pkg3 pkg4 -->
+    <!-- Dock apps, left to right (up to five). Missing or disabled packages are skipped.
+         Overridable without rebuilding: ./configure.sh dock pkg1 pkg2 pkg3 pkg4 pkg5 -->
     <string-array name="dock_packages">
-        <item>com.stremio.one</item>
-        <item>org.smarttube.beta</item>
-        <item>com.spotify.tv.android</item>
         <item>com.netflix.ninja</item>
+        <item>com.amazon.firebat</item>
+        <item>com.amazon.firetv.youtube</item>
+        <item>com.canal.android.canal</item>
+        <item>com.stremio.one</item>
     </string-array>
 
-    <!-- Never shown in the grid: Amazon system screens that register phone-style launcher
-         entries, plus the stock launcher. Override without rebuilding:
-         ./configure.sh hide pkg ... (adds to this list) -->
+    <!-- Apps that declare no launcher category, as package/activity. YouTube on Fire OS is
+         one: Amazon's home opens it through the Appstore, the component opens it directly. -->
+    <string-array name="extra_components">
+        <item>com.amazon.firetv.youtube/dev.cobalt.app.MainActivity</item>
+    </string-array>
+
+    <!-- Never shown anywhere: Amazon system screens that register phone-style launcher
+         entries, and the stock launcher. -->
     <string-array name="hidden_packages">
         <item>com.amazon.tv.launcher</item>
         <item>com.amazon.audiohome</item>
         <item>com.amazon.firetv.troubleshooting</item>
         <item>com.amazon.ftv.profilepicker</item>
         <item>com.amazon.ftv.screensaver</item>
+        <item>com.amazon.gamehub</item>             <!-- Amazon Game Center; Luna is spiderpork -->
         <item>com.amazon.hedwig</item>
         <item>com.amazon.smarthomemapviewapp</item>
         <item>com.amazon.ssm</item>
         <item>com.amazon.whasettings</item>
+    </string-array>
+
+    <!-- Hidden from the grid until the household shows them again (Menu on a tile, or the
+         "Applis masquées" tile). Replaced by files/hidden.txt as soon as one is edited. -->
+    <string-array name="hidden_default">
+        <item>com.apple.atve.amazon.appletv</item>
+        <item>com.esaba.downloader</item>
+        <item>tv.arte.plus7</item>
+        <item>tv.molotov.app</item>
+        <item>tv.pluto.android</item>
+    </string-array>
+
+    <!-- Cities on the home screen, the first one is home: name|latitude|longitude, from Open-Meteo's geocoder,
+         and |time zone for a city abroad: the first of those has the large clock at the back. Six at most.
+         Replaced by files/places.txt (./configure.sh places), then by the choices made on the TV (Ambiance, Les villes) -->
+    <string-array name="weather_cities">
+        <item>Paris|48.853|2.349</item>
+        <item>Marseille|43.297|5.381</item>
+        <item>Tokyo|35.690|139.692|Asia/Tokyo</item>
     </string-array>
 </resources>

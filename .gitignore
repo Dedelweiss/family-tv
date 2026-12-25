@@ -22,3 +22,16 @@ backup/
 shots/
 debloat/disable-log.txt
 debloat/disabled-now.txt
+/voice/
+tools/map/data/
+
+# The family trip (./configure.sh trip)
+/voyage.txt
+tools/geo/data/
+
+# The places of the household (./configure.sh places)
+/places.txt
+/dist/
+
+# Words that must never be published (share/publish.sh)
+/.private-words

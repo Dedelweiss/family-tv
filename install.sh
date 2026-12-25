@@ -30,6 +30,8 @@ echo "== Installing"
 "$TV" shell "rm /data/local/tmp/glass.apk"
 # Android 11 only shows the Wi-Fi name to apps with location permission (-g grants it, this makes sure)
 "$TV" shell "pm grant $PKG android.permission.ACCESS_FINE_LOCATION" || true
+# Lets Glass show what Spotify is playing (MediaListener reads no notification)
+"$TV" shell "cmd notification allow_listener $PKG/$PKG.MediaListener" || true
 
 if [ "$1" != "--no-home" ]; then
   echo "== Setting default home"

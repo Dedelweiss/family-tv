@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ce que chacun regarde</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; }
+#views { height: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1.389vw; } /* each view above the name the game draws */
+#views div { position: relative; background: #0f3029; }
+.out { opacity: .25; }
+</style>
+</head>
+<body>
+<div id="views"></div>
+<script src="/watch.js"></script>
+</body>
+</html>

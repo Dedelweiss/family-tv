@@ -1,0 +1,5 @@
+# Facultatif : vos gages du jeu de l'oie, un par ligne, à la place de ceux de l'application.
+# Modifiez, puis : python3 install.py --send examples/gages.txt
+Imitez quelqu'un de la famille : les autres doivent deviner qui.
+Chantez un refrain sans les paroles.
+Racontez une blague. Si personne ne rit, le gage est raté.

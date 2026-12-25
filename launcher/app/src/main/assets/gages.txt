@@ -1,0 +1,26 @@
+# Les gages du jeu de l'oie, un par ligne. Les lignes qui commencent par # sont ignorées.
+# Après une modification : ./configure.sh gages launcher/app/src/main/assets/gages.txt
+Imitez un animal choisi par votre voisin de gauche, jusqu'à ce que quelqu'un le trouve.
+Chantez le refrain d'une chanson de Noël.
+Tenez sur un pied jusqu'à votre prochain tour.
+Racontez votre plus beau souvenir de vacances en trois phrases.
+Faites deviner un film sans parler, en une minute.
+Dites un compliment à chaque personne dans la pièce.
+Parlez avec l'accent de votre choix jusqu'à votre prochain tour.
+Imitez quelqu'un de la famille : les autres doivent deviner qui.
+Dites « les chaussettes de l'archiduchesse sont-elles sèches » trois fois de suite, sans vous tromper.
+Faites votre plus belle danse pendant quinze secondes.
+Allez chercher quelque chose à boire pour la personne la plus âgée.
+Citez dix villes de France en vingt secondes.
+Racontez une blague. Si personne ne rit, le gage est raté.
+Faites rire votre voisin de droite sans le toucher, en trente secondes.
+Gardez votre sérieux pendant que tout le monde essaie de vous faire rire, trente secondes.
+Présentez la météo de demain comme à la télévision.
+Comptez jusqu'à dix en coréen, ou dans la langue étrangère de votre choix.
+Fredonnez une chanson : les autres doivent la trouver.
+Décrivez votre plat préféré sans le nommer, jusqu'à ce que quelqu'un le trouve.
+Échangez votre place avec quelqu'un de votre choix jusqu'à la fin de la partie.
+Dites l'alphabet à l'envers à partir de la lettre J.
+Mimez votre métier, ou celui dont vous rêviez enfant.
+Citez trois qualités de la personne assise en face de vous.
+Faites la statue jusqu'à ce que le prochain joueur ait lancé le dé.

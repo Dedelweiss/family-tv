@@ -1,0 +1,7 @@
+# Facultatif : suivre quelqu'un qui part. Sans ce fichier, la télé ne parle d'aucun voyage.
+# Modifiez, puis : python3 install.py --send examples/voyage.txt
+# La carte dessinée montre l'Asie de l'Est et du Sud-Est ; ailleurs, l'écran Voyage n'est pas encore prévu.
+# Première ligne : le prénom. Puis une étape par ligne : nom|latitude|longitude|fuseau horaire|arrivée|départ
+Camille
+Bangkok|13.754|100.501|Asia/Bangkok|2027-06-01|2027-06-10
+Séoul|37.566|126.978|Asia/Seoul|2027-06-11|2027-06-30

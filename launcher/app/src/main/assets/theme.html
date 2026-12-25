@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un thème pour la télé</title>
+<style>
+  :root { --ink: #0a211b; --slab: #12392f; --cream: #ffe9c4; --dim: #a9c0b0; --hot: #ef4a26; --paper: #fff3d9; --side: #061512; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ink); color: var(--cream); font: 600 17px/1.4 -apple-system, system-ui, sans-serif; min-height: 100vh; }
+  main { max-width: 620px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 30px; line-height: 1.1; font-weight: 800; margin-bottom: 14px; }
+  p { color: var(--dim); font-weight: 500; margin: 6px 0 14px; }
+  label { display: block; margin: 14px 0 6px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 20px; padding: 13px 14px; border: 0; border-radius: 0; background: var(--slab); color: var(--cream); }
+  #code { letter-spacing: .4em; font-size: 24px; }
+  button, .pick { font: inherit; font-size: 18px; min-height: 48px; padding: 0 18px; border: 0; background: var(--slab); color: var(--cream); cursor: pointer; }
+  button:focus-visible, input:focus-visible, .file:focus-visible + .pick { outline: 3px solid var(--cream); outline-offset: 3px; }
+  button:disabled { opacity: .45; }
+  .main { width: 100%; min-height: 58px; margin-top: 16px; background: var(--hot); color: #1a0803; font-weight: 800; font-size: 20px; box-shadow: 6px 6px 0 var(--side); }
+  .main:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--side); }
+  #status { margin-top: 18px; min-height: 1.4em; } #status.ok { color: #8fe0b0; } #status.bad { color: #ffb09c; }
+  .ideas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quelles images sur la télé ?</h1>
+  <p>Un lieu, un animal, une chose. Les photos viennent de Wikimedia Commons et défilent derrière l’horloge.</p>
+  <form id="ask">
+    <label for="name">Un nom</label>
+    <input id="name" type="text" maxlength="60" autocomplete="off" enterkeyhint="send">
+    <div class="ideas" role="group" aria-label="Des idées"></div>
+    <div id="codeRow"><label for="code">Code affiché sur la télé</label>
+    <input id="code" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <button class="main">Mettre sur la télé</button>
+  </form>
+  <div id="status" role="status" aria-live="polite"></div>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const errors = { code: 'Code incorrect. Vérifiez le code sur la télé.', name: 'Ce nom est trop long ou vide.' };
+$('code').value = new URLSearchParams(location.search).get('code') || '';
+$('codeRow').hidden = $('code').value.length === 4;   // the QR code already carries it
+const say = (text, cls = '') => { $('status').textContent = text; $('status').className = cls; };
+for (const idea of ['Bretagne', 'Volcan', 'Renard roux', 'Venise', 'Cerisier', 'Phare']) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = idea;
+  b.onclick = () => { $('name').value = idea; };
+  document.querySelector('.ideas').append(b);
+}
+$('ask').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('name').value.trim(), code = $('code').value.trim();
+  if (!name) { say('Écrivez d’abord un nom.', 'bad'); return $('name').focus(); }
+  if (!/^\d{4}$/.test(code)) { $('codeRow').hidden = false; say('Entrez le code à 4 chiffres affiché sur la télé.', 'bad'); return $('code').focus(); }
+  say('Envoi…');
+  const res = await fetch(`/theme?code=${code}`, { method: 'POST', body: name }).catch(() => null);
+  const answer = res ? await res.json().catch(() => ({})) : {};
+  if (answer.ok) return say('C’est parti : la télé cherche. Si le nom a plusieurs sens, choisissez là-bas.', 'ok');
+  if (answer.error === 'code') $('codeRow').hidden = false;
+  say(errors[answer.error] || 'La télé ne répond plus. Pour un autre thème, rouvrez le QR code.', 'bad');
+};
+</script>
+</body>
+</html>

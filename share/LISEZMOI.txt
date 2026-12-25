@@ -1,0 +1,33 @@
+L'ACCUEIL DE LA FAMILLE POUR FIRE TV
+
+L'heure en grand, la météo de vos villes, vos photos, un mot écrit du téléphone,
+et vingt et un jeux à jouer avec les téléphones comme manettes. En français.
+
+IL FAUT
+- une Fire TV sous Fire OS 8 ou plus récent (Paramètres > Ma Fire TV > À propos) ;
+- un Mac ou un PC sur le même Wi-Fi, avec Python 3 (https://www.python.org/downloads/,
+  et sur Windows cocher « Add python.exe to PATH » pendant l'installation).
+
+1. SUR LA TÉLÉ
+- Paramètres > Ma Fire TV > À propos : cliquez 7 fois sur le nom de l'appareil.
+- Retour, Options pour les développeurs : activez « Débogage ADB ».
+
+2. SUR L'ORDINATEUR
+- Décompressez l'archive et ouvrez un terminal dans le dossier family-tv
+  (Mac : tapez « cd » et une espace dans Terminal, glissez le dossier, Entrée.
+  Windows : clic droit dans le dossier, « Ouvrir dans le terminal »).
+- Mac :      python3 install.py
+- Windows :  py install.py
+- Répondez aux questions. La télé demande une autorisation : « Toujours autoriser », OK.
+
+ENSUITE
+- Tout se règle sur la télé, dans Ambiance : villes, photos, famille.
+- Mettre à jour : relancez la même commande avec la nouvelle archive. Rien n'est perdu.
+- Vos lieux dans les jeux, un voyage à suivre, vos gages : voir le dossier examples.
+- Tout enlever : python3 install.py --remove. L'accueil d'Amazon revient.
+
+BON À SAVOIR
+- « Où est-ce ? » se joue avec des photos. La balade dans les rues demande une clé Google
+  personnelle ; sans elle, la carte n'apparaît pas.
+- Une fois l'installation finie, vous pouvez couper « Débogage ADB ».
+- Fondé sur Glass, d'Ivan Trajanovski (licence MIT, voir LICENSE).

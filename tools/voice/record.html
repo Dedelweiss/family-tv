@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La voix du conteur</title>
+<link rel="stylesheet" href="/record.css">
+</head>
+<body>
+<main>
+  <p id="where"></p>
+  <h1 id="text"></h1>
+  <div class="keys">
+    <button id="record" class="main">Enregistrer</button>
+    <button id="listen">Réécouter</button>
+    <button id="before">Précédente</button>
+    <button id="after">Suivante</button>
+  </div>
+  <p id="help">Espace pour commencer et finir. La phrase suivante vient toute seule. Flèches pour changer de phrase, Entrée pour réécouter.</p>
+  <p id="trouble" role="alert"></p>
+</main>
+<aside>
+  <ol id="list"></ol>
+  <button id="send">Envoyer à la télé</button>
+</aside>
+<script src="/record.js"></script>
+</body>
+</html>

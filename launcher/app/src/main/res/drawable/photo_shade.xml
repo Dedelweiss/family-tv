@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Darkens a photo where there are words: the top line and everything below the horizon -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:bottom="380dp">
+        <shape><gradient android:angle="270" android:startColor="#A80A211B" android:endColor="#000A211B" /></shape>
+    </item>
+    <item android:top="250dp">
+        <shape><gradient android:angle="270" android:startColor="#000A211B" android:centerColor="#C80A211B" android:endColor="#E00A211B" android:centerY="0.3" /></shape>
+    </item>
+</layer-list>

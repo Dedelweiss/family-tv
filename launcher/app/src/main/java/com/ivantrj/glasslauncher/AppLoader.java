@@ -1,5 +1,6 @@
 package com.ivantrj.glasslauncher;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -11,12 +12,9 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
 import java.text.Collator;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,9 +22,26 @@ import java.util.Map;
 /** Finds launchable apps and splits them into the dock and the grid. Runs off the main thread. */
 final class AppLoader {
 
+    /** Package name of the tile that opens the family games; it moves and hides like an app. */
+    static final String GAMES_TILE = "glass:games";
+
+    private static final int NEUTRAL = 0xFF8FA79B;
+
+    /** Names and colours people know; for any other app both come from its own label and banner. */
+    private static final Map<String, String[]> BRANDS = new HashMap<>();
+    static {
+        String[][] known = {{"com.netflix.ninja", "Netflix", "#B5121B"}, {"com.amazon.firebat", "Prime Video", "#1273B8"},
+                {"com.amazon.firetv.youtube", "YouTube", "#EA2A1C"}, {"com.canal.android.canal", "Canal+", "#FFF4E0"},
+                {"com.stremio.one", "Stremio", "#6F51CF"}, {"com.disney.disneyplus", "Disney+", "#173A8F"},
+                {"com.apple.atve.amazon.appletv", "Apple TV", "#FFF4E0"}, {"com.spotify.tv.android", "Spotify", "#1DB954"},
+                {"tv.arte.plus7", "arte", "#F0532A"}, {"tv.molotov.app", "Molotov", "#F2C200"}, {"tv.pluto.android", "Pluto TV", "#FFE600"}};
+        for (String[] k : known) BRANDS.put(k[0], new String[] {k[1], k[2]});
+    }
+
     static final class Result {
         final List<AppInfo> dock = new ArrayList<>();
         final List<AppInfo> grid = new ArrayList<>();
+        final List<AppInfo> hidden = new ArrayList<>(); // hidden by the household, sorted
     }
 
     static Result load(Context context) {
@@ -35,47 +50,56 @@ final class AppLoader {
         // TV (leanback) activities win over phone-style ones from the same package
         collect(pm, Intent.CATEGORY_LEANBACK_LAUNCHER, activities);
         collect(pm, Intent.CATEGORY_LAUNCHER, activities);
+        addComponents(context, pm, activities);
         activities.remove(context.getPackageName());
         for (String pkg : context.getResources().getStringArray(R.array.hidden_packages)) activities.remove(pkg);
-        for (String pkg : readList(context, "hidden.txt")) activities.remove(pkg);
 
         Map<String, AppInfo> apps = new LinkedHashMap<>();
         for (ActivityInfo ai : activities.values()) {
             AppInfo app = toApp(pm, ai);
             if (app != null) apps.put(app.packageName, app);
         }
+        apps.put(GAMES_TILE, ownTile(context, GAMES_TILE, R.string.games, 0xFFEF4A26, GamesActivity.class));
+        return split(context, apps);
+    }
 
+    private static Result split(Context context, Map<String, AppInfo> apps) {
         Result result = new Result();
-        List<String> dock = readList(context, "dock.txt");
-        if (dock.isEmpty()) dock = Arrays.asList(context.getResources().getStringArray(R.array.dock_packages));
-        for (String pkg : dock) {
+        for (String pkg : UserApps.hidden(context)) {
             AppInfo app = apps.remove(pkg);
-            if (app != null && result.dock.size() < 4) result.dock.add(app);
+            if (app != null) result.hidden.add(app);
+        }
+        for (String pkg : UserApps.dock(context)) {
+            AppInfo app = apps.remove(pkg);
+            if (app != null && result.dock.size() < UserApps.DOCK_SIZE) result.dock.add(app);
         }
         result.grid.addAll(apps.values());
         Collator collator = Collator.getInstance();
-        result.grid.sort((a, b) -> collator.compare(a.label, b.label));
+        result.grid.sort((a, b) -> {
+            return own(a.packageName) != own(b.packageName) ? (own(a.packageName) ? -1 : 1) : collator.compare(a.label, b.label); // ours come first
+        });
+        result.hidden.sort((a, b) -> collator.compare(a.label, b.label));
         return result;
     }
 
-    /**
-     * One package per line from a file in the app's private files dir. configure.sh
-     * writes these over ADB: dock.txt replaces the dock from res/values/config.xml,
-     * hidden.txt adds to the built-in hidden list.
-     */
-    static List<String> readList(Context context, String fileName) {
-        List<String> pkgs = new ArrayList<>();
-        File file = new File(context.getFilesDir(), fileName);
-        if (!file.isFile()) return pkgs;
-        try (BufferedReader r = new BufferedReader(new FileReader(file))) {
-            String line;
-            while ((line = r.readLine()) != null) {
-                line = line.trim();
-                if (!line.isEmpty() && !line.startsWith("#")) pkgs.add(line);
+    /** A tile that opens a screen of Glass, not an app of its own. */
+    static boolean own(String pkg) { return pkg.startsWith("glass:"); }
+
+    private static AppInfo ownTile(Context context, String tile, int title, int color, Class<?> screen) {
+        Intent open = new Intent(context, screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        String name = context.getString(title);
+        return new AppInfo(tile, name, name, color, open);
+    }
+
+    private static void addComponents(Context context, PackageManager pm, Map<String, ActivityInfo> out) {
+        for (String flat : context.getResources().getStringArray(R.array.extra_components)) {
+            ComponentName cn = ComponentName.unflattenFromString(flat);
+            if (cn == null || out.containsKey(cn.getPackageName())) continue;
+            try {
+                out.put(cn.getPackageName(), pm.getActivityInfo(cn, 0));
+            } catch (PackageManager.NameNotFoundException ignored) {
             }
-        } catch (Exception ignored) {
         }
-        return pkgs;
     }
 
     private static void collect(PackageManager pm, String category, Map<String, ActivityInfo> out) {
@@ -89,22 +113,24 @@ final class AppLoader {
         try {
             Intent launch = pm.getLeanbackLaunchIntentForPackage(ai.packageName);
             if (launch == null) launch = pm.getLaunchIntentForPackage(ai.packageName);
+            if (launch == null && ai.exported) launch = new Intent(Intent.ACTION_MAIN).setClassName(ai.packageName, ai.name);
             if (launch == null) return null;
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             String label = String.valueOf(ai.loadLabel(pm));
-            Drawable banner = ai.loadBanner(pm);
-            if (banner == null) banner = ai.applicationInfo.loadBanner(pm);
-            Drawable icon = ai.loadIcon(pm);
-            int glow = sampleColor(banner != null ? banner : icon);
-            return new AppInfo(ai.packageName, label, banner, icon, glow, launch);
+            String[] brand = BRANDS.get(ai.packageName);
+            if (brand != null) return new AppInfo(ai.packageName, label, brand[0], Color.parseColor(brand[1]), launch);
+            Drawable picture = ai.loadBanner(pm);
+            if (picture == null) picture = ai.applicationInfo.loadBanner(pm);
+            if (picture == null) picture = ai.loadIcon(pm);
+            return new AppInfo(ai.packageName, label, label, sampleColor(picture), launch);
         } catch (Exception e) {
             return null;
         }
     }
 
-    /** Weighted mean of the colourful pixels, pushed to a bright, saturated glow colour. */
+    /** Weighted mean of the colourful pixels, pushed to a bright, saturated colour. */
     static int sampleColor(Drawable d) {
-        if (d == null) return 0xFF8E8E9E;
+        if (d == null) return NEUTRAL;
         Bitmap bmp = Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888);
         Rect old = new Rect(d.getBounds());
         d.setBounds(0, 0, 32, 18);
@@ -127,10 +153,10 @@ final class AppLoader {
             }
         }
         bmp.recycle();
-        if (wsum < 8) return 0xFF8E8E9E; // monochrome banner: soft neutral glow
+        if (wsum < 8) return NEUTRAL; // a black and white banner
         float hue = (float) ((Math.toDegrees(Math.atan2(sy, sx)) + 360) % 360);
-        float sat = (float) Math.max(0.5, Math.min(0.9, ss / wsum));
-        return Color.HSVToColor(new float[] {hue, sat, 0.95f});
+        float sat = (float) Math.max(0.55, Math.min(0.85, ss / wsum));
+        return Color.HSVToColor(new float[] {hue, sat, 0.82f});
     }
 
     private AppLoader() {}

@@ -2,21 +2,17 @@ package com.ivantrj.glasslauncher;
 
 import android.content.Context;
 import android.graphics.Typeface;
-import android.util.SparseArray;
 
-/** Outfit (SIL OFL 1.1) is a variable font: one file, any weight from 100 to 900. */
+/** Instrument Sans (SIL OFL 1.1) for the few screens made of ordinary views. */
 final class Fonts {
-    private static final SparseArray<Typeface> CACHE = new SparseArray<>();
+    private static Typeface text;
 
-    static Typeface outfit(Context context, int weight) {
-        Typeface t = CACHE.get(weight);
-        if (t == null) {
-            t = new Typeface.Builder(context.getAssets(), "fonts/Outfit.ttf")
-                    .setFontVariationSettings("'wght' " + weight)
-                    .build();
-            CACHE.put(weight, t);
+    static Typeface text(Context context) {
+        if (text == null) {
+            text = new Typeface.Builder(context.getAssets(), "fonts/InstrumentSans.ttf")
+                    .setFontVariationSettings("'wght' 600, 'wdth' 92").build();
         }
-        return t;
+        return text;
     }
 
     private Fonts() {}

@@ -1,0 +1,149 @@
+# Un mot par ligne, pour le jeu Dessin
+phare
+voilier
+crêpe
+parapluie
+Tour Eiffel
+avion
+valise
+montagne
+château de sable
+mouette
+crabe
+bateau de pêche
+galette des rois
+bonhomme de neige
+sapin de Noël
+cadeau
+guirlande
+père Noël
+cheminée
+chaussette
+baguettes
+bol de nouilles
+temple
+éléphant
+panda
+palmier
+noix de coco
+tortue
+pieuvre
+baleine
+requin
+dauphin
+méduse
+étoile de mer
+coquillage
+plage
+parasol
+glace
+pastèque
+ananas
+banane
+fraise
+carotte
+champignon
+fromage
+baguette
+croissant
+gâteau d'anniversaire
+bougie
+ballon
+cerf-volant
+vélo
+trottinette
+train
+hélicoptère
+fusée
+lune
+soleil
+arc-en-ciel
+orage
+flocon
+volcan
+île
+pont
+moulin
+château
+maison
+cabane
+tente
+sac à dos
+chaussure
+chapeau
+écharpe
+lunettes
+montre
+téléphone
+télévision
+ordinateur
+clavier
+appareil photo
+livre
+crayon
+ciseaux
+marteau
+échelle
+clé
+lampe
+canapé
+lit
+baignoire
+brosse à dents
+savon
+fourchette
+casserole
+théière
+tasse
+guitare
+piano
+tambour
+accordéon
+micro
+chat
+chien
+lapin
+cheval
+vache
+cochon
+mouton
+poule
+canard
+oie
+hibou
+écureuil
+hérisson
+renard
+ours
+lion
+girafe
+singe
+serpent
+grenouille
+escargot
+papillon
+abeille
+araignée
+coccinelle
+dragon
+fantôme
+robot
+pirate
+sirène
+sorcière
+roi
+couronne
+épée
+trésor
+football
+tennis
+ski
+surf
+piscine
+toboggan
+balançoire
+cirque
+clown
+policier
+pompier
+médecin
