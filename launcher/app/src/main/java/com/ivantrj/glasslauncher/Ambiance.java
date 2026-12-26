@@ -44,6 +44,7 @@ final class Ambiance {
         void onCities();
         void onSeason();
         void openFamily();
+        void onOptions();
         int hiddenApps();
         void showHiddenApps();
     }
@@ -249,6 +250,7 @@ final class Ambiance {
             Birthdays.toggle(prefs, today);
             host.onSeason();
         }).note(Birthdays.shown(prefs, family, today).isEmpty() ? "rangé" : party);
+        rows.add("Options", true, () -> new OptionMenu(context, menu, main, host).show(0)).note(Option.count(context.getFilesDir()) + " sur " + Option.values().length).under("Aller plus loin");
         rows.add("Passer au repos maintenant", true, calm::sleepNow).under("Repos");
         rows.add("Repos après 3 min", true, () -> calm.setEnabled(!calm.enabled())).note(calm.enabled() ? "oui" : "non");
         rows.show("Ambiance", SKY.equals(mode) ? 0 : PHOTOS.equals(mode) ? 1 : 2);

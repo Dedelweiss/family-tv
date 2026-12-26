@@ -2,6 +2,7 @@ package com.ivantrj.glasslauncher;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Base64;
@@ -36,6 +37,16 @@ final class RelayLetter {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(root, "HmacSHA256"));
         return mac.doFinal(name.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** A new key for the family. */
+    static String newKey() { return Base64.getUrlEncoder().withoutPadding().encodeToString(random(32)); }
+
+    /** All the relay keeps of the key: the hash of the pass, enough to know the family again (tools/relay.py does the same). */
+    String doorHash() throws GeneralSecurityException {
+        StringBuilder hex = new StringBuilder();
+        for (byte b : MessageDigest.getInstance("SHA-256").digest(door.getBytes(StandardCharsets.US_ASCII))) hex.append(String.format("%02x", b));
+        return hex.toString();
     }
 
     static String newId() { return Base64.getUrlEncoder().withoutPadding().encodeToString(random(16)); }

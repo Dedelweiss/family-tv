@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a211b">
+<title>Les options de la télé</title>
+<link rel="stylesheet" href="options.css">
+<script type="module" src="options.js"></script>
+</head>
+<body>
+<main>
+  <nav class="dock" aria-label="Les options">
+    <a class="block" id="to-album" href="#album">Album</a>
+    <a class="block" id="to-relay" href="#relay">De loin</a>
+    <a class="block" id="to-spotify" href="#spotify">Spotify</a>
+    <a class="block" id="to-street" href="#street">Balade</a>
+  </nav>
+
+  <form id="gate" hidden>
+    <h1>Le code de la télé</h1>
+    <label for="code">Quatre chiffres, affichés sous le QR code</label>
+    <input id="code" inputmode="numeric" maxlength="4" autocomplete="off">
+    <button>Continuer</button>
+    <p class="said" role="status"></p>
+  </form>
+
+  <article id="home" hidden>
+    <h1>Ce que votre télé peut faire de plus</h1>
+    <p>Rien n’est obligatoire. Chaque option demande un lien ou une clé à vous, qui reste sur la télé.</p>
+    <dl class="list">
+      <dt><a href="#album">Album iCloud</a></dt><dd>Les photos d’un album partagé, derrière l’horloge.</dd>
+      <dt><a href="#relay">Écrire de loin</a></dt><dd>Un mot sur la télé depuis n’importe où, et un coucou en retour.</dd>
+      <dt><a href="#spotify">Spotify</a></dt><dd>Le morceau écouté sur un téléphone ou une enceinte s’affiche sur l’accueil.</dd>
+      <dt><a href="#street">Balade dans les rues</a></dt><dd>Un jeu de plus dans « Où est-ce ? » : marcher dans Google Street View et deviner la ville.</dd>
+    </dl>
+  </article>
+
+  <article id="album" hidden>
+    <h1>Album iCloud</h1>
+    <p>Les photos d’un album partagé défilent derrière l’horloge. La télé regarde s’il y en a de nouvelles toutes les heures.</p>
+    <dl class="needs"><dt>Prix</dt><dd>gratuit</dd><dt>Il faut</dt><dd>un iPhone ou un Mac</dd><dt>Durée</dt><dd>2 minutes</dd></dl>
+    <ol>
+      <li>Dans <b>Photos</b>, ouvrez un album partagé, ou créez-en un.</li>
+      <li>Dans les réglages de l’album, activez <b>Site web public</b> (Public Website).</li>
+      <li>Touchez <b>Partager le lien</b>, puis copiez-le.</li>
+    </ol>
+    <p class="care">Toute personne qui a ce lien peut voir l’album. Il révèle aussi votre nom et votre adresse e-mail à qui sait chercher.</p>
+    <form data-option="album">
+      <label for="v-album">Le lien de l’album</label>
+      <input id="v-album" type="url" placeholder="https://photos.icloud.com/shared/album/…" autocomplete="off" spellcheck="false">
+      <button>Relier l’album</button><p class="said" role="status"></p>
+    </form>
+  </article>
+
+  <article id="relay" hidden>
+    <h1>Écrire de loin</h1>
+    <p>Une petite boîte aux lettres à vous, chez Cloudflare. Elle ne peut pas lire les mots : ils sont chiffrés du téléphone à la télé.</p>
+    <dl class="needs"><dt>Prix</dt><dd>gratuit, sans carte bancaire</dd><dt>Il faut</dt><dd>un compte Cloudflare et un compte GitHub</dd><dt>Durée</dt><dd>10 minutes, mieux sur un ordinateur</dd></dl>
+    <ol>
+      <li>Copiez ce code. Cloudflare le demandera sous le nom <b>DOOR</b>.
+        <span class="copy"><code id="door"></code><button type="button" data-copy="door">Copier</button></span></li>
+      <li>Ouvrez <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/Dedelweiss/family-tv/tree/main/relay" target="_blank" rel="noreferrer">l’installation chez Cloudflare</a>, puis connectez-vous et reliez GitHub.</li>
+      <li>Collez le code dans <b>DOOR</b>, ne changez rien d’autre, puis lancez <b>Create and deploy</b>.</li>
+      <li>À la fin, Cloudflare donne une adresse en <b>workers.dev</b>. Copiez-la.</li>
+    </ol>
+    <p class="care">Vous avez déjà un relais ? Dans Cloudflare, ouvrez-le, puis Settings, Variables and Secrets, et remplacez DOOR par ce code. Les téléphones devront scanner le nouveau QR code.</p>
+    <form data-option="relay">
+      <label for="v-relay">L’adresse du relais</label>
+      <input id="v-relay" type="url" placeholder="https://glass-relay.….workers.dev" autocomplete="off" spellcheck="false">
+      <button>Relier la télé</button><p class="said" role="status"></p>
+    </form>
+    <p class="after" hidden>Sur la télé : <b>Ambiance</b>, puis <b>Écrire de loin</b>. Chaque téléphone scanne le code une fois.</p>
+  </article>
+
+  <article id="spotify" hidden>
+    <h1>Spotify</h1>
+    <p>L’accueil affiche ce que vous écoutez, même sur un téléphone ou une enceinte, et OK met en pause. La télé ne peut rien faire d’autre de votre compte.</p>
+    <dl class="needs"><dt>Prix</dt><dd>gratuit avec Spotify Premium</dd><dt>Il faut</dt><dd>un compte Premium</dd><dt>Durée</dt><dd>5 minutes, mieux sur un ordinateur</dd></dl>
+    <ol>
+      <li>Ouvrez <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">le tableau de bord Spotify</a>, connectez-vous, puis <b>Create app</b>.</li>
+      <li>Donnez un nom et une description, par exemple « Ma télé ».</li>
+      <li>Dans <b>Redirect URIs</b>, collez cette adresse, puis <b>Add</b>.
+        <span class="copy"><code id="back"></code><button type="button" data-copy="back">Copier</button></span></li>
+      <li>Cochez <b>Web API</b>, acceptez les conditions, puis <b>Save</b>.</li>
+      <li>Copiez le <b>Client ID</b> de l’app et collez-le ici.</li>
+    </ol>
+    <form data-option="spotify">
+      <label for="v-spotify">Le Client ID</label>
+      <input id="v-spotify" placeholder="32 chiffres et lettres" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button>Continuer</button><p class="said" role="status"></p>
+    </form>
+    <form data-option="spotify" id="answer" hidden>
+      <ol start="6">
+        <li><a id="signin" target="_blank" rel="noreferrer">Connectez-vous à Spotify</a> et acceptez.</li>
+        <li>La page suivante <b>ne s’affiche pas, c’est normal</b>. Copiez son adresse entière, dans la barre du navigateur.</li>
+      </ol>
+      <label for="v-answer">L’adresse de cette page</label>
+      <input id="v-answer" placeholder="http://127.0.0.1:8898/callback?code=…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button>Relier Spotify</button><p class="said" role="status"></p>
+    </form>
+  </article>
+
+  <article id="street" hidden>
+    <h1>Balade dans les rues</h1>
+    <p>Tout le monde part de la même rue dans Google Street View et cherche où il est. Google demande une clé à votre nom.</p>
+    <dl class="needs"><dt>Prix</dt><dd>gratuit jusqu’à 5 000 vues par mois</dd><dt>Il faut</dt><dd>un compte Google et une carte bancaire</dd><dt>Durée</dt><dd>15 minutes, sur un ordinateur</dd></dl>
+    <ol>
+      <li>Dans la <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noreferrer">console Google Cloud</a>, créez un projet et reliez un compte de facturation.</li>
+      <li>Activez <a href="https://console.cloud.google.com/apis/library/maps-backend.googleapis.com" target="_blank" rel="noreferrer">Maps JavaScript API</a>, et seulement elle.</li>
+      <li>Dans <a href="https://console.cloud.google.com/apis/api/maps-backend.googleapis.com/quotas" target="_blank" rel="noreferrer">ses quotas</a>, mettez <b>Map loads per day</b> à <b>150</b>. C’est ce qui empêche une facture : ne sautez pas cette étape.</li>
+      <li>Dans <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Identifiants</a>, créez une <b>clé API</b>. Limitez-la à Maps JavaScript API, et au site web de votre télé :
+        <span class="copy"><code id="referrer"></code><button type="button" data-copy="referrer">Copier</button></span></li>
+    </ol>
+    <p class="care">Si la télé change d’adresse, la balade s’arrête. Réservez-lui son adresse dans votre box, ou corrigez le site web de la clé.</p>
+    <form data-option="street">
+      <label class="tick"><input type="checkbox" id="limit"> J’ai mis « Map loads per day » à 150</label>
+      <label for="v-street">La clé</label>
+      <input id="v-street" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button>Relier la balade</button><p class="said" role="status"></p>
+    </form>
+  </article>
+</main>
+</body>
+</html>

@@ -27,7 +27,8 @@ ENSUITE
 - Tout enlever : python3 install.py --remove. L'accueil d'Amazon revient.
 
 BON À SAVOIR
-- « Où est-ce ? » se joue avec des photos. La balade dans les rues demande une clé Google
-  personnelle ; sans elle, la carte n'apparaît pas.
+- Des options demandent un lien ou une clé à vous : album iCloud, écrire de loin, Spotify,
+  balade dans les rues. Elles sont coupées au départ. Ambiance > Options > choisissez-en une :
+  la télé affiche un QR code, et votre téléphone vous guide.
 - Une fois l'installation finie, vous pouvez couper « Débogage ADB ».
 - Fondé sur Glass, d'Ivan Trajanovski (licence MIT, voir LICENSE).

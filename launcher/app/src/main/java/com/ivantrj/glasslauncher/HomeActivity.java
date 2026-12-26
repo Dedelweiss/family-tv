@@ -386,6 +386,9 @@ public class HomeActivity extends Activity implements HomeKeys.Host, Ambiance.Ho
         if ((scene.feast != null || party) && !stopped) snow.shower(party ? null : scene.feast); else snow.stop();
     }
 
+    /** An option was linked or taken away: everything that uses it starts again. */
+    @Override public void onOptions() { recreate(); }
+
     /** The whole scene is built around its cities: it starts again with the new ones. */
     @Override public void onCities() { if (!Cities.rows(this).equals(shownCities)) recreate(); }
     @Override public void showFamily(List<FamilyMembers.Member> members) {

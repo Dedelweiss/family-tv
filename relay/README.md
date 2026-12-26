@@ -22,6 +22,12 @@ npm run dev       # http://127.0.0.1:8787, needs .dev.vars (tools/relay.py write
 
 ## Put it online
 
+**Without a computer's terminal:** on the TV, **Ambiance > Options > Écrire de loin** opens a tutorial with a
+[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/Dedelweiss/family-tv/tree/main/relay) link. It copies this folder to your GitHub account
+and asks for `DOOR`, the code given by the TV. That is why `public/sheet.js`, a copy, is kept in git.
+
+**With a terminal:**
+
 ```bash
 npx wrangler login      # opens Cloudflare in the browser; a free account is enough
 npm run deploy          # prints the address, https://glass-relay.<name>.workers.dev

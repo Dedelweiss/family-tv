@@ -10,5 +10,12 @@
   },
   "devDependencies": {
     "wrangler": "4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DOOR": {
+        "description": "Le code donné par la télé : Ambiance, Options, Écrire de loin."
+      }
+    }
   }
 }

@@ -21,7 +21,7 @@ hand, and no new apps beyond the launcher.
 tes photos, un mot écrit au doigt depuis un téléphone, et vingt et un jeux où les téléphones servent de manettes.
 C'est gratuit, sans compte à créer, et ça s'enlève avec une commande.
 
-[Il te faut](#tuto-besoin) · [1. La télé](#tuto-tele) · [2. L'ordinateur](#tuto-ordinateur) · [3. Les réglages](#tuto-reglages) · [4. Jouer](#tuto-jouer) · [Ça coince ?](#tuto-aide)
+[Il te faut](#tuto-besoin) · [1. La télé](#tuto-tele) · [2. L'ordinateur](#tuto-ordinateur) · [3. Les réglages](#tuto-reglages) · [4. Jouer](#tuto-jouer) · [5. Les options](#tuto-options) · [Ça coince ?](#tuto-aide)
 
 <a id="tuto-besoin"></a>
 
@@ -82,6 +82,8 @@ Tout se passe dans **Ambiance**, en haut de l'accueil, ou avec la touche ☰ de 
 - **Mot** : **Écrire un mot**, scanne, dessine au doigt. La télé le réécrit trait par trait.
 - **Famille** : **Ajouter ou retirer quelqu'un** choisit les petits personnages au pied de l'horloge.
 
+- **Fêtes** : le décor suit le calendrier (Noël, Saint-Valentin, Pâques, 14 juillet, Halloween). **Essayer un décor** en montre un jusqu'à minuit.
+
 Pour ranger les applications, appuie sur ☰ ou garde OK enfoncé sur l'une d'elles.
 
 <a id="tuto-jouer"></a>
@@ -102,6 +104,22 @@ Pour ranger les applications, appuie sur ☰ ou garde OK enfoncé sur l'une d'el
 
 Tu ne connais pas un jeu ? **Les règles** sont dans son menu, dans chaque pause et sur les téléphones.
 
+<a id="tuto-options"></a>
+
+### 5. Active des options, si tu veux
+
+Tout ce qui précède marche sans compte ni clé. Quatre options demandent un lien ou une clé **à toi**. Elles sont coupées au départ :
+va dans **Ambiance > Options**, choisis-en une, scanne le QR code. Le tuto s'ouvre sur ton téléphone ou ton ordinateur, et tu colles la clé à la fin.
+
+| Option | Ce que ça ajoute | Il faut |
+|---|---|---|
+| **Album iCloud** | Les photos d'un album partagé en fond d'écran | un iPhone ou un Mac |
+| **Écrire de loin** | Un mot sur la télé depuis n'importe où, et un coucou en retour | un compte Cloudflare et un compte GitHub, gratuits |
+| **Spotify** | Le morceau écouté sur un autre appareil | Spotify Premium |
+| **Balade dans les rues** | Marcher dans Google Street View et deviner la ville | un compte Google avec une carte bancaire ; gratuit si tu poses la limite indiquée |
+
+Le même menu coupe une option et efface sa clé de la télé.
+
 <a id="tuto-aide"></a>
 
 ### Ça coince ?
@@ -113,7 +131,7 @@ Tu ne connais pas un jeu ? **Les règles** sont dans son menu, dans chaque pause
 | « Une autre version est déjà là » | Lance `python3 install.py --remove`, puis recommence. |
 | L'accueil d'Amazon apparaît un instant | C'est normal : Fire OS l'ouvre toujours en premier, celui-ci le remplace aussitôt. |
 | Le téléphone n'ouvre pas le jeu | Coupe la 4G/5G et le VPN, et évite le Wi-Fi « invité ». |
-| Pas de carte **Balade** dans Où est-ce ? | Elle demande une clé Google personnelle. Les photos et le duel marchent sans. |
+| Pas de carte **Balade** dans Où est-ce ? | Elle demande une clé Google personnelle : [active l'option](#tuto-options). Les photos et le duel marchent sans. |
 
 ### Mettre à jour, enlever
 
@@ -125,7 +143,8 @@ Sur Windows, remplace `python3` par `py`.
 
 ### Et mes données ?
 
-Tes photos, scores et réglages restent sur la télé. Elle va sur Internet pour la météo, les cartes et les images, sans compte.
+Tes photos, scores, réglages et clés restent sur la télé. Elle va sur Internet pour la météo, les cartes et les images, sans compte.
+Quand tu colles une clé, elle passe par ton Wi-Fi sans chiffrement : fais-le chez toi, pas sur un réseau public.
 Si tu relies un album iCloud, sache que son lien public est lisible par toute personne qui l'a, et qu'il révèle le nom et l'adresse e-mail du propriétaire.
 
 ---
@@ -252,6 +271,8 @@ colour of the sky follow the hour and the weather. Sunrise and sunset are comput
   away for the season; **Essayer un décor** shows any of them until midnight (`Feast`, `FeastTrim`, `FeastSky`, modelled in `tools/pieces/seasons.py`).
 - **Birthdays:** a date given to someone in **Jeux > Famille** hangs bunting with the name across the clock that day, puts a cake beside it, a few showers of
   confetti and « Bon anniversaire » in the top line. **Ambiance** shows the next one and can put the decoration away (`Birthdays`, `Bunting`).
+- **Options** (`Option`, `OptionMenu`, `OptionPanel`, `OptionInbox`): what needs a link or a key of one's own is off until **Ambiance > Options** links it. While its panel is open the TV serves the tutorial
+  (`assets/options/`, port 8765, four-digit code); a pasted key goes in and is never sent back. The relay's address is tried before it is kept. Spotify is linked by pasting back the address its sign-in page ends on (`SpotifyPairing`).
 - **Ambiance:** the light of the hour, photos or black; the note; the photos; resting. The **Menu** key (☰) opens it from anywhere.
 - **Rest:** the apps sink and the day plays again from sunrise, with a ribbon of daylight here and in the far city. Any key wakes it.
 - **Menu** (☰), or holding OK, on an app: move it, take it off the dock, hide it, or open its system page.

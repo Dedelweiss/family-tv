@@ -36,8 +36,12 @@ final class RelayCalls {
 
     static RelayCalls read(File filesDir) throws Exception {
         JSONObject o = new JSONObject(new String(Files.readAllBytes(file(filesDir).toPath()), StandardCharsets.UTF_8));
-        if (!o.getString("url").matches("https://[a-z0-9.-]+|http://127\\.0\\.0\\.1:\\d+")) throw new IOException("address");
-        return new RelayCalls(o.getString("url"), o.getString("key"));
+        return at(o.getString("url"), o.getString("key"));
+    }
+
+    static RelayCalls at(String url, String key) throws Exception {
+        if (!url.matches("https://[a-z0-9.-]+|http://127\\.0\\.0\\.1:\\d+")) throw new IOException("address");
+        return new RelayCalls(url, key);
     }
 
     /** What the phone scans: the page of the relay, with the key after the # that browsers never send. */

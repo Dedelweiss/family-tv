@@ -216,7 +216,8 @@ def run_install():
         if yes("Couper aussi les publicités et le pistage d'Amazon ? (réversible)", False):
             quiet(tv)
     tv.open()
-    print("\nC'est prêt. Sur la télé : Ambiance pour les villes, les photos et la famille ; Jeux pour jouer avec les téléphones.")
+    print("\nC'est prêt. Sur la télé : Ambiance pour les villes, les photos et la famille ; Jeux pour jouer avec les téléphones."
+          "\nSpotify, un mot écrit de loin, la balade dans les rues : Ambiance > Options, la télé vous guide.")
 
 
 def run_send(path):
