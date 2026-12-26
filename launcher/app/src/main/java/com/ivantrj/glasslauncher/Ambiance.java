@@ -72,6 +72,7 @@ final class Ambiance {
     private final SharedPreferences prefs;
     private final Host host;
     private final Handler main;
+    private final Updates updates;
     private boolean started;
     private final Runnable letSleep;
 
@@ -105,6 +106,7 @@ final class Ambiance {
             @Override public void announce(String text) { host.announce(text); }
             @Override public void cheer() { host.cheer(); }
         });
+        updates = new Updates(context, prefs, io, main);
         letSleep = () -> photoLayer.setKeepScreenOn(false);
     }
 
@@ -116,6 +118,7 @@ final class Ambiance {
         album.syncIfStale();
         relay.start();
         theme.resume();
+        updates.askIfStale(v -> host.announce("Version " + v + " disponible : ouvrez Ambiance"));
         onKey();
     }
 
@@ -250,7 +253,9 @@ final class Ambiance {
             Birthdays.toggle(prefs, today);
             host.onSeason();
         }).note(Birthdays.shown(prefs, family, today).isEmpty() ? "rangé" : party);
+        String update = updates.waiting();
         rows.add("Options", true, () -> new OptionMenu(context, menu, main, host).show(0)).note(Option.count(context.getFilesDir()) + " sur " + Option.values().length).under("Aller plus loin");
+        if (!update.isEmpty()) rows.add("Mettre à jour", true, () -> host.showPanel(updates.panel())).note("version " + update);
         rows.add("Passer au repos maintenant", true, calm::sleepNow).under("Repos");
         rows.add("Repos après 3 min", true, () -> calm.setEnabled(!calm.enabled())).note(calm.enabled() ? "oui" : "non");
         rows.show("Ambiance", SKY.equals(mode) ? 0 : PHOTOS.equals(mode) ? 1 : 2);

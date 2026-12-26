@@ -21,6 +21,8 @@ hand, and no new apps beyond the launcher.
 tes photos, un mot écrit au doigt depuis un téléphone, et vingt et un jeux où les téléphones servent de manettes.
 C'est gratuit, sans compte à créer, et ça s'enlève avec une commande.
 
+**Déjà installée ?** Voici [la dernière version et ce qui change](../../releases/latest). À partir de la 1.2, la télé prévient toute seule quand une nouvelle version sort.
+
 [Il te faut](#tuto-besoin) · [1. La télé](#tuto-tele) · [2. L'ordinateur](#tuto-ordinateur) · [3. Les réglages](#tuto-reglages) · [4. Jouer](#tuto-jouer) · [5. Les options](#tuto-options) · [Ça coince ?](#tuto-aide)
 
 <a id="tuto-besoin"></a>
@@ -138,12 +140,13 @@ Le même menu coupe une option et efface sa clé de la télé.
 Sur Windows, remplace `python3` par `py`.
 
 - **Mettre à jour** : relance `python3 install.py` depuis la nouvelle archive. Tes réglages et tes classements restent.
+- **Être prévenu** : la télé l'affiche sur l'accueil, puis dans **Ambiance > Mettre à jour**. Par e-mail : avec un compte GitHub, **Watch > Custom > Releases** en haut de cette page.
 - **Tout enlever** : `python3 install.py --remove`. L'accueil d'Amazon revient ; tes réglages et tes classements sont effacés.
 - **Aller plus loin** : le dossier `examples` contient des modèles pour mettre tes lieux dans les jeux, écrire tes gages ou suivre un voyage en Asie.
 
 ### Et mes données ?
 
-Tes photos, scores, réglages et clés restent sur la télé. Elle va sur Internet pour la météo, les cartes et les images, sans compte.
+Tes photos, scores, réglages et clés restent sur la télé. Elle va sur Internet pour la météo, les cartes et les images, et demande une fois par jour à GitHub s'il y a une nouvelle version, sans compte.
 Quand tu colles une clé, elle passe par ton Wi-Fi sans chiffrement : fais-le chez toi, pas sur un réseau public.
 Si tu relies un album iCloud, sache que son lien public est lisible par toute personne qui l'a, et qu'il révèle le nom et l'adresse e-mail du propriétaire.
 
@@ -271,6 +274,7 @@ colour of the sky follow the hour and the weather. Sunrise and sunset are comput
   away for the season; **Essayer un décor** shows any of them until midnight (`Feast`, `FeastTrim`, `FeastSky`, modelled in `tools/pieces/seasons.py`).
 - **Birthdays:** a date given to someone in **Jeux > Famille** hangs bunting with the name across the clock that day, puts a cake beside it, a few showers of
   confetti and « Bon anniversaire » in the top line. **Ambiance** shows the next one and can put the decoration away (`Birthdays`, `Bunting`).
+- **New version** (`Updates`): once a day at most, the TV reads the address of the latest GitHub release and says so on the home screen and in Ambiance. It never downloads or installs anything.
 - **Options** (`Option`, `OptionMenu`, `OptionPanel`, `OptionInbox`): what needs a link or a key of one's own is off until **Ambiance > Options** links it. While its panel is open the TV serves the tutorial
   (`assets/options/`, port 8765, four-digit code); a pasted key goes in and is never sent back. The relay's address is tried before it is kept. Spotify is linked by pasting back the address its sign-in page ends on (`SpotifyPairing`).
 - **Ambiance:** the light of the hour, photos or black; the note; the photos; resting. The **Menu** key (☰) opens it from anywhere.
