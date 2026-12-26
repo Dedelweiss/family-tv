@@ -16,7 +16,7 @@ import android.graphics.Shader;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** What a feast puts between the two clocks, on the same ground and under the same sun: the Christmas tree, the birthday cake. */
+/** What a feast puts between the two clocks, on the same ground and under the same sun: the Christmas tree, the pumpkins, the birthday cake. */
 final class FeastPiece {
 
     private static final float X = 656, DISTANCE = 2.36f, SIZE = 292, FOOT = .93f; // SIZE: side of the picture seen from home

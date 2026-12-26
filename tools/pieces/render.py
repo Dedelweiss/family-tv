@@ -540,6 +540,9 @@ christmas.render_all()
 import feast  # noqa: E402
 feast.render_all(render)
 
+import seasons  # noqa: E402
+seasons.render_all()
+
 import powers  # noqa: E402
 powers.render_all(render)
 

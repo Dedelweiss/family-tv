@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -41,6 +42,9 @@ final class RelayCalls {
 
     /** What the phone scans: the page of the relay, with the key after the # that browsers never send. */
     String link() { return url + "/#k=" + key; }
+
+    /** The open line to the relay (LiveLink). */
+    URI live() { return URI.create(url.replaceFirst("^http", "ws") + "/api/live?side=tv"); }
 
     /** Any answer but 200 or 204 is a failure. */
     Answer call(String method, String path, byte[] send) throws IOException {

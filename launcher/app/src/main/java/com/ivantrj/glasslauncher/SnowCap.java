@@ -28,7 +28,11 @@ final class SnowCap {
     private SnowCap() {}
 
     /** Heaps about {@code thick} pixels high on the figures drawn by {@code shape}. */
-    static void on(Canvas c, Path shape, int w, int h, float thick) {
+    static void on(Canvas c, Path shape, int w, int h, float thick) { for (float[][] l : shelves(shape, w, h)) heap(c, l[0], l[1], thick); }
+
+    /** Every ledge of a shape, as its points from left to right: the xs, then the ys. */
+    static List<float[][]> shelves(Path shape, int w, int h) {
+        List<float[][]> found = new ArrayList<>();
         int gw = w / STEP, gh = h / STEP;
         Bitmap small = Bitmap.createBitmap(gw, gh, Bitmap.Config.ALPHA_8);
         Canvas s = new Canvas(small);
@@ -45,8 +49,9 @@ final class SnowCap {
                 xs[i] = (l.x + i + .5f) * STEP;
                 ys[i] = l.ys.get(i) * STEP;
             }
-            heap(c, xs, ys, thick);
+            found.add(new float[][] {xs, ys});
         }
+        return found;
     }
 
     /** On the straight top of a block. */

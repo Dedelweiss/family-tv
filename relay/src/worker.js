@@ -15,7 +15,9 @@ class Refusal extends Error {
 }
 
 async function allowed(request, env) {
-  const key = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+  // a browser cannot send a header with a WebSocket: the pass comes second in its list of protocols
+  const key = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Authorization') ?? '')?.[1]
+    ?? /^family, ?([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Sec-WebSocket-Protocol') ?? '')?.[1];
   if (!key || !/^[0-9a-f]{64}$/.test(env.DOOR ?? '')) return false;
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
   return crypto.subtle.timingSafeEqual(hash, Uint8Array.from(env.DOOR.match(/../g), x => parseInt(x, 16)));
@@ -45,6 +47,10 @@ function ids(list) {
 /** Each request the box answers; {@code id} is checked before those that need one. */
 const ROUTES = {
   'GET /api/state': async (request, box) => json(await box.state()),
+  'GET /api/live': async (request, box) => {
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') throw new Refusal('upgrade', 426);
+    return box.fetch(request);
+  },
   'PUT /api/note': async (request, box, id) => json(await box.put(id(), await body(request, MAX_NOTE))),
   'GET /api/note': async (request, box) => {
     const { letter, phones } = await box.next(), headers = { ...HEADERS, 'X-Phones': phones };

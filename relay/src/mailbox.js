@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { Lines, tell, word } from './live.js';
 import { newKey, pushable, Pusher } from './push.js';
 
 const WAITING = 10, WAVES = 10, PHONES = 8, LOOK_KEPT = 600_000;
@@ -18,7 +19,9 @@ export class Mailbox extends DurableObject {
     sql.exec('CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, endpoint TEXT NOT NULL UNIQUE, name TEXT, added INTEGER NOT NULL, sent INTEGER, seen INTEGER)');
     this.#moveIn();
     sql.exec('CREATE TABLE IF NOT EXISTS facts (name TEXT PRIMARY KEY, value TEXT NOT NULL)');
-    this.looked = this.keptLook = Number(this.#fact('looked')) || null;
+    this.lines = new Lines(ctx);
+    this.keptLook = Number(this.#fact('looked')) || null;
+    this.looked = Math.max(this.keptLook ?? 0, this.lines.lastLook()) || null;
   }
 
   /** The phones of the version before had no name: they still ring for everybody until their page opens. */
@@ -38,12 +41,15 @@ export class Mailbox extends DurableObject {
   put(id, body) {
     this.sql.exec('INSERT OR IGNORE INTO letters (id, sent, body) VALUES (?, ?, ?)', id, Date.now(), body);
     this.sql.exec('DELETE FROM letters WHERE body IS NOT NULL AND n NOT IN (SELECT n FROM letters WHERE body IS NOT NULL ORDER BY n DESC LIMIT ?)', WAITING);
+    this.lines.tellTv({ t: 'look' });
+    this.#tellState();
     return this.state();
   }
 
   /** For the TV: the oldest waiting note, if any, and the number that moves with the phones. */
   next() {
     const now = this.looked = Date.now();
+    this.lines.looked(now);
     if (now - this.keptLook > LOOK_KEPT) this.#learn('looked', this.keptLook = now); // asked every minute, written down every ten
     const [letter] = this.#all('SELECT id, body FROM letters WHERE body IS NOT NULL ORDER BY n LIMIT 1');
     return { letter, phones: this.#fact('phones') ?? '0' };
@@ -53,12 +59,54 @@ export class Mailbox extends DurableObject {
   taken(id, fine) {
     this.sql.exec('UPDATE letters SET taken = ?, fine = ?, body = NULL WHERE id = ? AND body IS NOT NULL', Date.now(), fine ? 1 : 0, id);
     this.sql.exec('DELETE FROM letters WHERE body IS NULL AND n < (SELECT MAX(n) FROM letters WHERE body IS NULL)');
+    this.#tellState();
   }
 
   state() {
     const [l] = this.#all('SELECT id, sent, taken, fine FROM letters ORDER BY n DESC LIMIT 1');
     const [{ waiting }] = this.#all('SELECT COUNT(*) AS waiting FROM letters WHERE body IS NOT NULL');
-    return { letter: l ? { id: l.id, sent: l.sent, taken: l.taken, fine: l.taken ? l.fine === 1 : null } : null, waiting, looked: this.looked };
+    return { letter: l ? { id: l.id, sent: l.sent, taken: l.taken, fine: l.taken ? l.fine === 1 : null } : null, waiting, looked: this.looked, tv: this.#tv(), house: this.#known('house') };
+  }
+
+  // ---------------------------------------------------------------- the open lines (live.js)
+
+  #known(name) { return JSON.parse(this.#fact(name) ?? 'null'); }
+
+  /** Whether the TV shows its home screen, else when it left and why ('off', 'busy' or null). */
+  #tv() { return { here: this.lines.tvHere(Date.now()), left: this.#known('left') }; }
+
+  #tellState() { this.lines.tellPhones({ t: 'state', ...this.state() }); }
+
+  async fetch(request) {
+    const side = new URL(request.url).searchParams.get('side') === 'tv' ? 'tv' : 'phone';
+    const { answer, line } = this.lines.accept(side, request.headers.has('Sec-WebSocket-Protocol') ? 'family' : null);
+    if (side === 'tv') this.#tellState(); else tell(line, { t: 'state', ...this.state() });
+    return answer;
+  }
+
+  webSocketMessage(line, text) {
+    const [side] = this.ctx.getTags(line), said = side === 'tv' ? word(text) : null;
+    if (!said) return line.close(1008, 'unknown'); // a phone has nothing to say here yet
+    if (said.t === 'house') this.#learn('house', JSON.stringify({ id: said.id, body: said.body }));
+    if (said.t === 'bye') this.#left(line, said.why);
+    this.#tellState();
+  }
+
+  webSocketClose(line, code) {
+    try { line.close(code === 1005 || code === 1006 ? 1000 : code); } catch { /* gone already */ }
+    this.#gone(line);
+  }
+  webSocketError(line) { this.#gone(line); }
+
+  /** Lost without a word, unless it said goodbye or another line has taken its place. */
+  #gone(line) {
+    if (this.ctx.getTags(line)[0] !== 'tv' || line.deserializeAttachment()?.left || this.lines.tvHere(Date.now())) return;
+    this.#left(line, null);
+    this.#tellState();
+  }
+  #left(line, why) {
+    this.#learn('left', JSON.stringify({ at: Date.now(), why }));
+    line.serializeAttachment({ ...line.deserializeAttachment(), looked: 0, left: true });
   }
 
   // ---------------------------------------------------------------- greetings, from the TV to the phones
@@ -75,6 +123,7 @@ export class Mailbox extends DurableObject {
     this.sql.exec('DELETE FROM routes WHERE wave NOT IN (SELECT id FROM waves)');
     for (const p of phones) this.sql.exec('UPDATE devices SET sent = ?, seen = NULL WHERE id = ?', now, p.id);
     this.#changed();
+    this.lines.tellPhones({ t: 'wave' });
     this.pusher ??= new Pusher(await this.#key(), site);
     const results = await Promise.all(phones.map(async p => {
       const result = await this.pusher.wake(p.endpoint);
@@ -126,5 +175,8 @@ export class Mailbox extends DurableObject {
   phones() { return this.#all('SELECT id, name, sent, seen FROM devices ORDER BY rowid'); }
 
   /** The TV asks for the phones again when this number moves. */
-  #changed() { this.#learn('phones', Number(this.#fact('phones') ?? 0) + 1); }
+  #changed() { 
+    this.#learn('phones', Number(this.#fact('phones') ?? 0) + 1);
+    this.lines.tellTv({ t: 'look' });
+  }
 }

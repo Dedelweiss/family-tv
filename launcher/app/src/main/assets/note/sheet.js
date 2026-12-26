@@ -67,7 +67,7 @@ class Picture {
   }
 }
 
-function drawLine(pen, { p, c }, rim) {
+export function drawLine(pen, { p, c }, rim) {
   pen.beginPath();
   pen.moveTo(p[0], p[1]);
   if (p.length === 2) pen.lineTo(p[0] + .1, p[1]);

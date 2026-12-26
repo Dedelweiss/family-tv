@@ -9,7 +9,7 @@ import android.view.View;
 
 import java.util.Random;
 
-/** A quiet shower in front of the stage, of snow or of confetti. It passes, then nothing is drawn any more: the screen has to rest too. */
+/** A quiet shower in front of the stage, of snow or confetti, or what the feast sends (FeastSky). It passes, then nothing is drawn any more: the screen has to rest too. */
 public final class SnowFall extends View {
 
     private static final long LASTS = 45_000, FADE = 4000, FRAME = 33;
@@ -20,7 +20,8 @@ public final class SnowFall extends View {
     private final Runnable next = this::invalidate;
     private static final int[] PAPER = {0xFFEF4A26, 0xFFFFC765, 0xFF3AA893, 0xFF7A5FE0, 0xFF2E86D1, 0xFFFFF4E0};
     private long since = -LASTS;
-    private boolean confetti;
+    private final FeastSky sky = new FeastSky();
+    private Feast feast;
 
     public SnowFall(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -32,8 +33,9 @@ public final class SnowFall extends View {
         setVisibility(GONE);
     }
 
-    void shower(boolean confetti) {
-        this.confetti = confetti;
+    /** Null for the confetti of a birthday. */
+    void shower(Feast feast) {
+        this.feast = feast;
         long now = SystemClock.uptimeMillis();
         since = now - since < LASTS ? Math.max(since, now - FADE) : now; // one already falling goes on, without a new start
         setVisibility(VISIBLE);
@@ -55,9 +57,10 @@ public final class SnowFall extends View {
         }
         float show = Math.min(1, Math.min(age, LASTS - age) / (float) FADE), t = now % 10_000_000 / 1000f;
         c.scale(getWidth() / 1920f, getHeight() / 1080f);
-        for (float[] f : flakes) {
+        if (feast != null && feast != Feast.CHRISTMAS) sky.draw(c, feast, flakes, t, show);
+        else for (float[] f : flakes) {
             float y = (f[1] + t * f[3]) % 1120 - 20, x = f[0] + 26 * (float) Math.sin(t * .5f + f[4]);
-            if (confetti) {
+            if (feast == null) {
                 paper(c, f, x, y, t, show);
                 continue;
             }

@@ -83,7 +83,7 @@ final class FrontBlocks {
         int words = Look.mix(CREAM, Look.readableOn(app.color), lit);
         float room = w - pad * 2, big = size * (1 + (w > 300 ? .12f : .08f) * on);
         String name = arrows ? "‹ " + app.name + " ›" : app.name;
-        if (scene.christmas && h > 200) SnowCap.on(c, x, top, w, 11);
+        if (scene.feast != null && h > 200) FeastTrim.block(c, scene.feast, x, top, w);
         if (top > 1040) return; // only its top shows: no half-cut words
         float y = top + size * 1.36f + 26 * on;
         if (arrows) look.say(c, "OK pour poser ici", x + pad, top + 168, 28, words, Paint.Align.LEFT);

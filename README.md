@@ -201,7 +201,7 @@ If your TV later gets a new IP address, run `./setup.sh` again.
 | `configure.sh` | Changes dock apps, hidden apps or the wallpaper without rebuilding |
 | `debloat/disable-list.txt` | Every package that gets disabled, by category, with notes |
 | `share/` | The archive for friends: `pack.sh`, the installer `install.py`, its French notes and example files |
-| `relay/` | Optional: the page and the Cloudflare Worker for notes written from far away |
+| `relay/` | Optional: the phone page and the Cloudflare Worker for notes written from far away and greetings from the TV |
 | `launcher/` | Glass source (Java, Android Studio / Gradle project) |
 | `tools/tv` | The ADB client all scripts use (see [Why not `adb`](#why-not-adb)) |
 
@@ -241,11 +241,15 @@ colour of the sky follow the hour and the weather. Sunrise and sunset are comput
   writes the note again stroke by stroke. A picture can go under the drawing: it belongs to the note, leaves with it,
   and never joins the photos. It is framed on the phone (move, enlarge) and the note grows while it is chosen. A new note replaces the one on the sign; the last twelve are in **Ambiance > Derniers mots**, to read again, put back or delete.
   With a [relay](relay/README.md), it can also be written from anywhere in the world, encrypted all the way, and the family can greet up to eight phones back, one or all: choose the figures at the foot of the clock, or the words **La famille** written there when they were taken away (**Faire coucou**). The TV says who saw it.
+  The relay's page opens on a home screen where you write straight away, and which says whether the TV is there, asleep or on another app, and where your note is.
+  While Glass is on screen, an open line (WebSocket) brings a note at once; otherwise the TV still looks every minute. « Films » and « Photos » are marked « bientôt »: not built yet.
 - **The family:** small figures at the foot of the clock, with two that fly. **Ambiance > Ajouter ou retirer quelqu'un** chooses among
   seventeen (`FamilyMembers`, `FamilyView`, modelled in `tools/pieces/family.py`).
 - **Top line:** what is playing on the TV, or anywhere with a [linked Spotify account](#music) (OK pauses it), Wi-Fi, Ambiance and the Fire TV settings.
-- **Christmas:** from 1 December to 1 January, a fir tree stands between the clocks, snow lies on the figures and the blocks, and a snow
-  shower passes when the screen comes back, then every ten minutes. **Ambiance > Décor de Noël** puts it away for the winter.
+- **Feasts:** each one puts a piece between the clocks, dresses the figures and the blocks, and sends a shower when the screen comes back, then every ten minutes:
+  Christmas (1 December to 1 January: fir tree, snow), Valentine's Day (8 to 14 February: hearts), Easter (a week before, to the Monday: chocolate rabbit, grass and flowers, petals),
+  the 14th of July (from the 8th: Eiffel Tower, tricolour bunting, fireworks) and Halloween (15 to 31 October: pumpkins, cobwebs, bats). **Ambiance > Les fêtes** puts the current one
+  away for the season; **Essayer un décor** shows any of them until midnight (`Feast`, `FeastTrim`, `FeastSky`, modelled in `tools/pieces/seasons.py`).
 - **Birthdays:** a date given to someone in **Jeux > Famille** hangs bunting with the name across the clock that day, puts a cake beside it, a few showers of
   confetti and « Bon anniversaire » in the top line. **Ambiance** shows the next one and can put the decoration away (`Birthdays`, `Bunting`).
 - **Ambiance:** the light of the hour, photos or black; the note; the photos; resting. The **Menu** key (☰) opens it from anywhere.

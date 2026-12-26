@@ -1,0 +1,106 @@
+/* a phone, at any size: on a wider or a very low screen the scene keeps the shape of a phone */
+#app { --top: max(env(safe-area-inset-top), 14px); --bottom: max(env(safe-area-inset-bottom), 16px); --hz: 24cqh;
+  container-type: size; position: relative; overflow: clip; width: min(100%, 520px); height: max(100svh, 540px); margin: 0 auto; background: var(--near); color: var(--cream); user-select: none; -webkit-user-select: none; }
+#app.day { --title: var(--ink); } #app { --title: var(--cream); }
+
+/* sky and floor slide as two sheets, so that the horizon can move without repainting */
+#sky, #floor { position: absolute; inset: 0; transition: transform .42s cubic-bezier(.3, 0, .2, 1); }
+#sky { transform: translateY(calc(var(--hz) - 100cqh)); background: linear-gradient(var(--sky) 62cqh, var(--horizon) 100cqh); }
+#floor { transform: translateY(var(--hz)); background: linear-gradient(var(--far), var(--near) 62cqh); overflow: hidden; }
+.grid { position: absolute; left: 0; top: 0; width: 100%; height: 76cqh; opacity: .3; }
+#app[data-mode=back] { --hz: 25cqh; } #app[data-state=far] { --hz: 51cqh; } #app[data-state=far] #sky { background: linear-gradient(var(--sky) 82cqh, var(--horizon) 100cqh); }
+#app[data-screen] { --hz: 15cqh; }
+
+#things, #screen { position: absolute; inset: 0; }
+#things { transition: opacity .2s, transform .34s cubic-bezier(.4, 0, .2, 1); }
+#app[data-screen] #things { opacity: 0; transform: scale(1.5); pointer-events: none; }
+
+/* a picture standing on the ground: its anchor is the point where it touches it */
+.thing, .spotting, .spot, #hero, .tag { position: absolute; left: var(--x); top: var(--y); }
+.thing { width: 0; height: 0; pointer-events: none; }
+.thing img, #hero img { position: absolute; display: block; width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); left: calc(var(--w) * var(--u) / -2); bottom: calc(var(--f) * var(--u) * -1); max-width: none; }
+.thing::before { content: ''; position: absolute; width: calc(var(--u) * 1.5); height: calc(var(--u) * .34); left: calc(var(--u) * -.68); top: calc(var(--u) * -.15); background: radial-gradient(closest-side, rgb(3 14 11 / .55), transparent); }
+.foot::before { width: calc(var(--u) * 1.9); left: calc(var(--u) * -.88); height: calc(var(--u) * .6); top: calc(var(--u) * -.2); }
+.sign .thing::before, .films .thing::before, .photos .thing::before { width: calc(var(--u) * 3.4); left: calc(var(--u) * -1.6); height: calc(var(--u) * .5); top: calc(var(--u) * -.2); }
+#app:not(.day) #house .thing img { filter: brightness(.86); }
+.spot { width: var(--u); height: 0; visibility: hidden; }
+
+.spotting { width: 0; height: 0; display: block; }
+/* what is pressed has a real size, for the finger and for VoiceOver; what it holds keeps the same anchor */
+button.spotting { width: calc(var(--u) * 3.32); height: calc(var(--u) * 2.1 + 34px); margin: calc(var(--u) * -2.1) 0 0 calc(var(--u) * -1.66); }
+button.spotting .thing { left: calc(var(--u) * 1.66); top: calc(var(--u) * 2.1); } button.spotting .written { left: calc(var(--u) * .16); bottom: calc(var(--u) * .637 + 34px); }
+#app button.spotting .plaque { left: 50%; bottom: auto; top: calc(var(--u) * 2.34); } #app button.spotting.small .plaque { top: calc(var(--u) * 2.4); }
+button.spotting:focus-visible { outline-color: var(--title); }
+.spotting { transition: translate .14s; } button.spotting:active { translate: 0 -5px; }
+.spotting .plaque { position: absolute; top: calc(var(--u) * .24); left: 0; transform: translateX(-50%); z-index: 1; }
+.soon img { filter: saturate(.55) brightness(.82); } p.spotting { width: 0; height: 0; } .soon .plaque { color: var(--dim); text-align: center; } .soon small { display: block; font: 600 14px/1.1 Instrument, sans-serif; }
+.spotting.small .plaque { font-size: 16px; top: calc(var(--u) * .3); }
+.written { position: absolute; width: calc(var(--u) * 3); height: calc(var(--u) * 1.2); left: calc(var(--u) * -1.5); bottom: calc(var(--u) * .637); }
+.tag { transform: translate(-50%, 16px); pointer-events: none; }
+
+#hero { width: calc(var(--u) * .84); height: calc(var(--u) * 1.7); margin: calc(var(--u) * -1.6) 0 0 calc(var(--u) * -.42); transform-origin: calc(var(--u) * .42) calc(var(--u) * 1.6); z-index: 6; }
+#hero .body { position: absolute; left: calc(var(--u) * .42); top: calc(var(--u) * 1.6); width: 0; height: 0; }
+#hero:focus-visible { outline-color: var(--title); }
+#hero img { transform-origin: 50% 93%; }
+#app[data-screen] #hero { pointer-events: none; }
+
+/* the words of the moment */
+header, #house h1 { position: absolute; left: var(--space-4); right: var(--space-4); top: var(--top); color: var(--title); }
+header h1 { font-size: min(10.6cqw, 5.4cqh); } #app[data-state=hello] header h1 { font-size: min(8.1cqw, 5cqh); } header p { margin-top: var(--space-1); }
+header.quiet h1 { font: 600 17px/1.3 Instrument, sans-serif; } header.quiet h1::first-letter { text-transform: uppercase; }
+header.quiet p { font: 850 23px/1.1 Anybody, sans-serif; font-stretch: 82%; margin-top: 2px; }
+.last { position: absolute; left: var(--space-4); right: var(--space-4); bottom: calc(var(--bottom) - 6px); min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-4); font-size: 16px; line-height: 1.25; color: #d5e2d0; }
+.last button { min-height: 48px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+#things > .go { position: absolute; z-index: 7; left: var(--space-4); right: var(--space-4); bottom: calc(var(--bottom) + 10px); }
+
+/* the hour, standing at home; its light falls down to your feet */
+.hour { position: absolute; left: 50%; top: 15.2cqh; font: 900 min(39cqw, 17cqh)/.74 Anybody, sans-serif; font-stretch: 70%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.hour b { position: absolute; font-weight: 900; transform: translateX(-51%); color: var(--amber);
+  text-shadow: -1px 1px 0 #e0683a, -2px 1px 0 #d85a2e, -3px 2px 0 #cf4d23, -4px 2px 0 #bf431d, -5px 3px 0 #a83817, -6px 3px 0 #8f2e12, -7px 4px 0 #75240e; }
+.hour i { position: absolute; top: .74em; transform: translateX(-51%) perspective(260px) rotateX(48deg); transform-origin: 50% 0; }
+.hour s { display: block; text-decoration: none; transform: scaleY(-1.9); transform-origin: 50% 50%; margin-top: .33em; color: var(--amber); opacity: .3; -webkit-mask: linear-gradient(transparent 2%, #000 95%); mask: linear-gradient(transparent 2%, #000 95%); }
+.day .hour b { color: var(--ink); text-shadow: -1px 1px 0 var(--hot), -2px 1px 0 var(--hot), -3px 2px 0 var(--hot), -4px 2px 0 #d8401f, -5px 3px 0 #c93a1b, -6px 3px 0 #b8371a; }
+.day .hour s { color: var(--ink); opacity: .26; }
+.hour.asleep b { color: #24493e; text-shadow: -1px 1px 0 #17372e, -3px 2px 0 #11291f, -5px 3px 0 #0c1f18; } .hour.asleep i { display: none; }
+
+#app:is([data-state=off], [data-state=offline], [data-state=hello]) .hour { top: 20.6cqh; font-size: min(28cqw, 11cqh); }
+
+/* far away: home is a piece of ground that floats above yours, at its own hour */
+#house { position: absolute; inset: 0 0 auto; height: 33.5cqh; background: linear-gradient(var(--h-sky), var(--h-horizon) 21cqh, var(--h-far) 21cqh, var(--h-near)); box-shadow: 0 5px 0 #0d3529, 0 11px 0 #082219, 0 16px 0 #04130e, 0 26px 24px -8px rgb(3 14 11 / .5); }
+#house h1 { color: var(--h-title); font-size: 24px; }
+.hour.home { left: 67cqw; top: 12.6cqh; font-size: min(25cqw, 11.6cqh); }
+#house .hour.home b, #house .hour.home i { transform-origin: 50% 0; }
+#house.dark { --h-title: var(--cream); } #house.sunny { --h-title: var(--ink); }
+#house.dark .hour b { color: var(--amber); text-shadow: -1px 1px 0 #e0683a, -2px 1px 0 #cf4d23, -3px 2px 0 #bf431d, -4px 2px 0 #a83817, -5px 3px 0 #75240e; } #house.dark .hour s { color: var(--amber); opacity: .3; }
+#house.sunny .hour b { color: var(--ink); text-shadow: -1px 1px 0 var(--hot), -2px 1px 0 var(--hot), -3px 2px 0 #d8401f, -4px 2px 0 #b8371a; } #house.sunny .hour s { color: var(--ink); opacity: .26; }
+#here { position: absolute; left: var(--space-4); top: calc(33.5cqh + 32px); color: var(--title); }
+#here b { font: 900 46px/.8 Anybody, sans-serif; font-stretch: 70%; margin-right: 6px; font-variant-numeric: tabular-nums; }
+#app[data-state=far] .spotting.films .plaque, #app[data-state=far] .spotting.photos .plaque { font-size: 16px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #app:not([data-busy]) #hero .body img { animation: breath 3.8s ease-in-out infinite; }
+  @keyframes breath { 50% { transform: scale(1.012, .986); } }
+}
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; } }
+
+/* small phones, or a browser with its bars out */
+@container (max-height: 640px) { .last button { min-height: 44px; } #app[data-state=far] :is(.films, .photos) { margin-top: -14px; } .bag { margin-top: -20px; } }
+
+/* writing on the home screen: the sheet is large enough for a finger, its tools stand between its feet */
+.writing { width: 0; height: 0; } .writing.spotting { transition: none; }
+.writing #sheet { left: calc(var(--u) * -1.5); top: auto; bottom: calc(var(--u) * .637); width: calc(var(--u) * 3); height: calc(var(--u) * 1.2); }
+.writing #hint { left: calc(var(--u) * -1.5); right: auto; width: calc(var(--u) * 3); top: auto; bottom: calc(var(--u) * .637); height: calc(var(--u) * 1.2); display: grid; place-content: center; font-size: min(24px, calc(var(--u) * .225)); white-space: nowrap; }
+#app:is([data-mode=wide], [data-mode=far]) .sign > .plaque { top: auto; bottom: calc(var(--u) * .637 - 46px); }
+.writing #hint[hidden] { display: none; }
+.legs { position: absolute; z-index: 2; left: calc(var(--u) * -1.5); width: calc(var(--u) * 3); bottom: calc(var(--u) * .637 - 58px); display: flex; justify-content: center; gap: var(--space-2); }
+.legs .block { min-height: 48px; padding: 0 var(--space-3); font-size: 16px; white-space: nowrap; }
+#app[data-writing] .last { visibility: hidden; }
+#sendhome { animation: rise .24s cubic-bezier(.2, .7, .3, 1); }
+@keyframes rise { from { transform: translateY(130%); } }
+#app:is([data-mode=wide], [data-mode=far]) .spotting :is(.plaque) { font-size: 16px; }
+
+@container (max-height: 700px) {
+  .last span:has(+ button) { display: none; }
+  #app[data-writing] :is(.films, .photos) .plaque, #app[data-writing] > #things > .tag { display: none; }
+  #here { top: calc(33.5cqh + 22px); } #here b { font-size: 34px; }
+}

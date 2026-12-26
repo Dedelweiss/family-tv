@@ -4,12 +4,14 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.util.Log;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -20,8 +22,9 @@ import java.util.function.IntConsumer;
 
 /**
  * The notes written from far away, and the greetings ("coucou") sent back. The TV asks its relay
- * (relay/, set by "configure.sh relay") every minute, only while the home screen shows. Nothing
- * can reach the TV from outside: it always asks first.
+ * (relay/, set by "configure.sh relay") every minute, and at once when the line it keeps open says so
+ * (LiveLink), only while the home screen shows. Nothing can reach the TV from outside: it always
+ * calls first.
  */
 final class RelayLink {
 
@@ -42,6 +45,7 @@ final class RelayLink {
     private final Handler main;
     private final Listener listener;
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+    private final LiveLink live;
     private boolean on;
     private int failures, minutes;
     private FamilyNote arrived; // while the home screen was away
@@ -52,6 +56,7 @@ final class RelayLink {
         this.main = main;
         this.listener = listener;
         worker.allowCoreThreadTimeOut(true);
+        live = new LiveLink(() -> main.post(this::ask));
     }
 
     static boolean configured(File filesDir) { return RelayCalls.file(filesDir).isFile(); }
@@ -63,12 +68,18 @@ final class RelayLink {
         failures = 0;
         if (arrived != null) show(arrived);
         ask();
+        openLine();
     }
 
-    void stop() { on = false; }
+    /** {@code asleep}: the TV was put to sleep, not another app opened. */
+    void stop(boolean asleep) {
+        on = false;
+        live.close(asleep);
+    }
 
     /** After three failures in a row, only every five minutes. */
     void onMinute() {
+        openLine();
         if (failures < 3 || ++minutes % 5 == 0) ask();
     }
 
@@ -79,6 +90,37 @@ final class RelayLink {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    // ---------------------------------------------------------------- the open line
+
+    /** Tried again every minute; the first thing said is who lives here. */
+    private void openLine() {
+        if (!on || !configured(dir) || live.isOpen()) return;
+        worker.execute(() -> {
+            try {
+                RelayCalls relay = RelayCalls.read(dir);
+                String house = house(relay.letter, Family.read(familyFile()));
+                main.post(() -> {
+                    if (on) live.open(relay.live(), relay.letter.door, house);
+                });
+            } catch (Exception e) {
+                Log.w(TAG, e.getClass().getSimpleName());
+            }
+        });
+    }
+
+    private String familyFile() throws IOException {
+        File f = new File(dir, "family.txt");
+        return f.isFile() ? new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8) : "";
+    }
+
+    /** The first names and the figures, so that a phone can say whose it is. No birthday, no result. */
+    static String house(RelayLetter letter, Family family) throws Exception {
+        JSONArray people = new JSONArray();
+        for (Family.Person p : family.people) people.put(new JSONObject().put("name", p.name).put("figure", Party.SHAPES[p.shape]));
+        String id = RelayLetter.newId(), sealed = letter.sealHouse(id, new JSONObject().put("people", people).toString().getBytes(StandardCharsets.UTF_8));
+        return new JSONObject().put("t", "house").put("id", id).put("body", sealed).toString();
     }
 
     // ---------------------------------------------------------------- notes

@@ -1,0 +1,30 @@
+@font-face { font-family: Anybody; src: url(../fonts/Anybody.woff2) format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+@font-face { font-family: Instrument; src: url(../fonts/InstrumentSans.woff2) format('woff2'); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
+:root {
+  --ink: #0a211b; --slab: #12392f; --lit: #1b5142; --cream: #ffe9c4; --dim: #a9c0b0; --hot: #ef4a26; --side: #061512; --paper: #fff3d9; --amber: #fbc987;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  color-scheme: dark; accent-color: var(--hot);
+}
+* { box-sizing: border-box; margin: 0; }
+::selection { background: var(--hot); color: #1a0803; }
+[hidden] { display: none !important; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html { background: var(--ink); -webkit-text-size-adjust: 100%; }
+body { background: var(--ink); overflow-x: hidden; }
+body { font: 600 17px/1.35 Instrument, sans-serif; color: var(--cream); }
+h1, h2 { font: 850 30px/1.02 Anybody, sans-serif; font-stretch: 80%; text-wrap: balance; }
+h1:focus { outline: 0; }
+form, section { display: grid; gap: var(--space-3); }
+button, input, select { font: inherit; color: inherit; }
+button, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { border: 0; border-radius: 0; background: none; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+.day :focus-visible { outline-color: var(--ink); }
+
+/* blocks in volume, as on the television */
+.block { min-height: 52px; padding: 0 var(--space-4); background: var(--slab); color: var(--cream); box-shadow: 4px 4px 0 var(--side); display: inline-grid; place-content: center; text-align: center; transition: translate .1s, box-shadow .1s; }
+.block:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--side); }
+.go { min-height: 68px; background: var(--hot); color: #1a0803; font: 900 27px/1 Anybody, sans-serif; font-stretch: 80%; box-shadow: 0 7px 0 #8f2610; transition: translate .1s, box-shadow .1s; }
+.go:active { translate: 0 5px; box-shadow: 0 2px 0 #8f2610; }
+.go.idle { background: var(--slab); color: var(--dim); box-shadow: 0 7px 0 var(--side); }
+.plaque { background: var(--slab); color: var(--cream); padding: 5px 11px 6px; font: 800 18px/1.1 Anybody, sans-serif; font-stretch: 85%; white-space: nowrap; box-shadow: 3px 3px 0 var(--side); }

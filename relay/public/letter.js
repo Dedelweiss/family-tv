@@ -13,6 +13,15 @@ export const newId = () => b64(crypto.getRandomValues(new Uint8Array(16)));
 /** "Coucou d’Ana !", or of the whole family. */
 export const greeting = by => !by ? 'Coucou de toute la famille !' : /^[aeiouyhàâéèêëîïôûœ]/i.test(by) ? `Coucou d’${by} !` : `Coucou de ${by} !`;
 
+async function opened(key, mark, sealed) {
+  try {
+    const all = unb64(sealed), plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.subarray(0, 12), additionalData: bytes(mark) }, key, all.subarray(12));
+    return JSON.parse(new TextDecoder().decode(plain));
+  } catch {
+    return null;
+  }
+}
+
 export async function open(key) {
   const root = await crypto.subtle.importKey('raw', unb64(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const from = name => crypto.subtle.sign('HMAC', root, bytes(name));
@@ -30,13 +39,8 @@ export async function open(key) {
     /** The name of a phone, in base64: only the TV reads it. */
     async name(id, name) { return b64(await this.seal('phone:' + id, { name })); },
     /** A greeting of the TV, in base64; null when it was not sealed with this key, under this id. */
-    async wave(id, sealed) {
-      try {
-        const all = unb64(sealed), plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.subarray(0, 12), additionalData: bytes('wave:' + id) }, seal, all.subarray(12));
-        return JSON.parse(new TextDecoder().decode(plain));
-      } catch {
-        return null;
-      }
-    },
+    wave: (id, sealed) => opened(seal, 'wave:' + id, sealed),
+    /** The people of the house, as the TV says them; null as well. */
+    house: (id, sealed) => opened(seal, 'house:' + id, sealed),
   };
 }

@@ -9,6 +9,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.os.Handler;
+import android.os.PowerManager;
 import android.view.View;
 import android.widget.Toast;
 
@@ -121,7 +122,7 @@ final class Ambiance {
         started = false;
         photos.stop();
         album.stop();
-        relay.stop();
+        relay.stop(!context.getSystemService(PowerManager.class).isInteractive());
         theme.stop();
         main.removeCallbacks(letSleep);
     }
@@ -232,14 +233,18 @@ final class Ambiance {
         rows.add("Ajouter ou retirer une ville", true, () -> new CityMenu(context, menu, host::onCities).show(0)).note(Cities.rows(context).size() + " villes").under("Les villes");
         if (host.hiddenApps() > 0) rows.add("Applis masquées", true, host::showHiddenApps).note("" + host.hiddenApps()).under("Les applis");
         LocalDate today = LocalDate.now();
-        if (Christmas.season(today)) rows.add("Décor de Noël", true, () -> {
-            Christmas.toggle(prefs, today);
+        Feast feast = Feast.at(today);
+        if (feast != null) rows.add(feast.label, true, () -> {
+            feast.toggle(prefs, today);
             host.onSeason();
-        }).note(Christmas.shown(prefs, today) ? "jusqu'au 1er janvier" : "rangé").under("Les fêtes");
+        }).note(feast.up(prefs, today) ? feast.until : "rangé").under("Les fêtes");
+        SideMenu.Item decors = rows.add("Essayer un décor", true, () -> new FeastMenu(context, prefs, menu, host::onSeason).show());
+        Feast tried = Feast.tried(prefs, today);
+        if (tried != null) decors.note(tried.name);
+        if (feast == null) decors.under("Les fêtes");
         Family family = Birthdays.family(context.getFilesDir());
         String next = Birthdays.next(family, today), party = Birthdays.today(family, today);
-        SideMenu.Item dates = rows.add("Anniversaires", true, host::openFamily).note(next.isEmpty() ? "à compléter" : next);
-        if (!Christmas.season(today)) dates.under("Les fêtes");
+        rows.add("Anniversaires", true, host::openFamily).note(next.isEmpty() ? "à compléter" : next);
         if (!party.isEmpty()) rows.add("Décor d'anniversaire", true, () -> {
             Birthdays.toggle(prefs, today);
             host.onSeason();

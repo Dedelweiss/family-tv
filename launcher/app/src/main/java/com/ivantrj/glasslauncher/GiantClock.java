@@ -60,11 +60,11 @@ final class GiantClock {
         face = new Typeface.Builder(c.getAssets(), "fonts/Anybody.ttf").setFontVariationSettings("'wght' 900, 'wdth' 62.5").build();
     }
 
-    Print print(String text, int dress, boolean snow) {
+    Print print(String text, int dress, Feast feast) {
         Print p = new Print(text, dress);
         Path figures = figures(text);
         p.face = solid(figures, DRESS[dress]);
-        if (snow) SnowCap.on(new Canvas(p.face), figures, w, h, 10 + cap * .034f);
+        if (feast != null) FeastTrim.figures(new Canvas(p.face), feast, figures, w, h, cap, dress != DAY);
         p.shadow = shape(figures, .62f, .16f);
         p.glow = shape(figures, .62f, 0);
         return p;

@@ -75,15 +75,6 @@ final class Places {
     static String date(long ms, ZoneId zone) {
         ZonedDateTime t = ZonedDateTime.ofInstant(Instant.ofEpochMilli(ms), zone);
         String day = t.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE));
-        return Character.toUpperCase(day.charAt(0)) + day.substring(1) + feast(t);
-    }
-
-    private static String feast(ZonedDateTime t) {
-        boolean christmas = t.getMonthValue() < 12 || t.getDayOfMonth() <= 25;
-        int target = christmas ? t.withMonth(12).withDayOfMonth(25).getDayOfYear() : t.toLocalDate().lengthOfYear() + 1;
-        int days = target - t.getDayOfYear();
-        if (t.getDayOfYear() == 1) return ", bonne année";
-        if (days > 40) return "";
-        return (christmas && days == 0 ? ", joyeux Noël" : (christmas ? ", Noël " : ", Nouvel An ") + (days == 1 ? "demain" : "dans " + days + " jours"));
+        return Character.toUpperCase(day.charAt(0)) + day.substring(1) + Feast.words(t.toLocalDate());
     }
 }

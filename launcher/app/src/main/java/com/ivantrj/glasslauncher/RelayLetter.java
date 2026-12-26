@@ -49,10 +49,17 @@ final class RelayLetter {
     /** A greeting for the phone, in base64. Its id is marked, so that it can never pass for a note. */
     String sealWave(String id, byte[] plain) throws GeneralSecurityException { return sealWave(id, plain, random(IV)); }
 
-    String sealWave(String id, byte[] plain, byte[] iv) throws GeneralSecurityException {
+    String sealWave(String id, byte[] plain, byte[] iv) throws GeneralSecurityException { return seal("wave:" + id, plain, iv); }
+
+    /** Who lives here, for the phones: marked as well. */
+    String sealHouse(String id, byte[] plain) throws GeneralSecurityException { return sealHouse(id, plain, random(IV)); }
+
+    String sealHouse(String id, byte[] plain, byte[] iv) throws GeneralSecurityException { return seal("house:" + id, plain, iv); }
+
+    private String seal(String mark, byte[] plain, byte[] iv) throws GeneralSecurityException {
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
         c.init(Cipher.ENCRYPT_MODE, seal, new GCMParameterSpec(TAG_BITS, iv));
-        c.updateAAD(("wave:" + id).getBytes(StandardCharsets.UTF_8));
+        c.updateAAD(mark.getBytes(StandardCharsets.UTF_8));
         byte[] shut = c.doFinal(plain), all = Arrays.copyOf(iv, IV + shut.length);
         System.arraycopy(shut, 0, all, IV, shut.length);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(all);

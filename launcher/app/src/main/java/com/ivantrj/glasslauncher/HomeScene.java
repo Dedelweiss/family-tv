@@ -40,7 +40,7 @@ final class HomeScene {
     private String chosenKey = "";
     WeatherData.City only;
     int mode = LIGHT, shown = HOME;
-    boolean christmas; // the tree, and snow on everything
+    Feast feast; // what stands between the clocks and lies on everything, or null
     String birthday = ""; // whose, today: the cake, and the name across the clock
     boolean moving; // a block of the dock is being moved
 

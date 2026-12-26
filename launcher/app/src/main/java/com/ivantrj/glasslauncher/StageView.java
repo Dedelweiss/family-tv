@@ -37,8 +37,9 @@ public final class StageView extends View {
     private final GiantClock.Print[] prints = new GiantClock.Print[2];
     private final String[] wanted = new String[2];
     private final long[] minutes = new long[2];
-    private final boolean[] snowy = new boolean[2];
-    private FeastPiece tree, cake; // only on their days
+    private final Feast[] trims = new Feast[2];
+    private FeastPiece piece, cake; // only on their days
+    private Feast stood; // whose piece it is
     private Bunting bunting;
     private final int[] dresses = new int[2];
     private final ZoneId[] zones = new ZoneId[2];
@@ -98,9 +99,10 @@ public final class StageView extends View {
         if (!scene.birthday.isEmpty()) { // the cake takes the place of the tree for a day
             if (cake == null) cake = new FeastPiece(getContext(), "birthday", "birthday_lights");
             cake.draw(canvas, scene);
-        } else if (scene.christmas) {
-            if (tree == null) tree = new FeastPiece(getContext(), "christmas_tree", "christmas_lamps");
-            tree.draw(canvas, scene);
+        } else if (scene.feast != null) {
+            if (stood != scene.feast) piece = new FeastPiece(getContext(), scene.feast.piece, scene.feast.lamps);
+            stood = scene.feast;
+            piece.draw(canvas, scene);
         }
         if (front) drawNote(canvas);
         stand(canvas, home, 0, here);
@@ -135,19 +137,19 @@ public final class StageView extends View {
 
     /** Has the figures painted when they change; the old ones stay until the new ones are dry. */
     private void order(GiantClock b, int i, long minute, ZoneId zone, int dress) {
-        boolean snow = scene.christmas;
-        if (minute == minutes[i] && dress == dresses[i] && snow == snowy[i] && zone.equals(zones[i])) return;
+        Feast trim = !scene.birthday.isEmpty() && FeastTrim.hung(scene.feast) ? null : scene.feast; // the name hangs there
+        if (minute == minutes[i] && dress == dresses[i] && trim == trims[i] && zone.equals(zones[i])) return;
         minutes[i] = minute;
         dresses[i] = dress;
-        snowy[i] = snow;
+        trims[i] = trim;
         zones[i] = zone;
-        String text = Places.clock(minute * 60_000, zone), want = text + dress + snow;
+        String text = Places.clock(minute * 60_000, zone), want = text + dress + trim;
         if (want.equals(wanted[i])) return;
         wanted[i] = want;
         if (printer.isShutdown()) return;
         printer.execute(() -> {
             if (!want.equals(wanted[i])) return; // the hour has been pushed further meanwhile
-            GiantClock.Print p = b.print(text, dress, snow);
+            GiantClock.Print p = b.print(text, dress, trim);
             main.post(() -> {
                 prints[i] = p;
                 invalidate();

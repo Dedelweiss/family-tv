@@ -229,7 +229,7 @@ public class HomeActivity extends Activity implements HomeKeys.Host, Ambiance.Ho
         words.refresh();
         meetFamily(); // the days go by
         SharedPreferences glass = getSharedPreferences("glass", MODE_PRIVATE);
-        scene.christmas = Christmas.shown(glass, LocalDate.now());
+        scene.feast = Feast.shown(glass, LocalDate.now());
         scene.birthday = Birthdays.shown(glass, Birthdays.family(getFilesDir()), LocalDate.now());
         stage.change();
         scene.motion.wake();
@@ -382,7 +382,8 @@ public class HomeActivity extends Activity implements HomeKeys.Host, Ambiance.Ho
 
     private void snow() {
         SnowFall snow = findViewById(R.id.snow);
-        if ((scene.christmas || !scene.birthday.isEmpty()) && !stopped) snow.shower(!scene.birthday.isEmpty()); else snow.stop();
+        boolean party = !scene.birthday.isEmpty();
+        if ((scene.feast != null || party) && !stopped) snow.shower(party ? null : scene.feast); else snow.stop();
     }
 
     /** The whole scene is built around its cities: it starts again with the new ones. */
